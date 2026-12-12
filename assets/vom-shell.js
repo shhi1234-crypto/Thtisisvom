@@ -825,6 +825,9 @@
   }
 
   function renderSitePopup(notice) {
+    const isOneTwoDay=notice.link_url==='/attendance/?event=one-two-day-20261212';
+    const closesAt=Date.parse('2026-12-13T00:00:00+09:00');
+    if(isOneTwoDay && Date.now()>=closesAt)return;
     const revision = String(notice.updated_at || notice.title + '|' + notice.body);
     const hideKey = 'vom-site-popup-hidden-v1';
     const sessionKey = 'vom-site-popup-dismissed-v1:' + revision;
@@ -887,6 +890,11 @@
     overlay.addEventListener('click', function (event) {
       if (event.target === overlay) dismiss(false);
     });
+    if(isOneTwoDay){
+      window.setTimeout(function(){
+        if(overlay.isConnected && Date.now()>=closesAt)dismiss(false);
+      },Math.min(closesAt-Date.now()+1,2147483647));
+    }
     overlay.querySelector('.vom-site-popup-x').focus({preventScroll:true});
     document.addEventListener('keydown', onKeyDown);
   }

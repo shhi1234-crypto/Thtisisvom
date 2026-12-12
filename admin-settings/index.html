@@ -353,7 +353,7 @@ function couponProduct(coupon){
   return Array.isArray(raw)?(raw[0]||{}):(raw||{});
 }
 function couponScopeLabel(scope){
-  return ({BUSKING:'버스킹',VOM_LIVE:'VOM LIVE',ALL:'전 행사'})[String(scope||'')]||'행사';
+  return ({BUSKING:'버스킹',VOM_LIVE:'VOM LIVE',HALF_VOM_OR_VOM_LIVE:'하프봄 · 봄라이브',ALL:'전 행사'})[String(scope||'')]||'행사';
 }
 function couponStatusLabel(status){
   return ({AVAILABLE:'사용 가능',RESERVED:'예약됨',USED:'사용 완료',EXPIRED:'만료됨',REVOKED:'발급 취소'})[String(status||'')]||'상태 확인';

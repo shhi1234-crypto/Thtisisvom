@@ -27,6 +27,11 @@
     .attendance-check{width:100%;min-height:56px;border:0;border-radius:15px;background:linear-gradient(105deg,#745ce0,#8d80ec);color:#fff;font-size:15px;font-weight:900;letter-spacing:-.02em;box-shadow:0 12px 25px rgba(105,82,216,.28);cursor:pointer}
     .attendance-check:disabled{opacity:.7;cursor:default;box-shadow:none}
     .attendance-login{display:block;margin:15px 0 0;text-align:center;color:#d0c8ff;text-decoration:underline;text-underline-offset:4px;font-size:13px;font-weight:750}
+    .attendance-event{margin:0 0 18px;padding-left:14px;border-left:3px solid var(--purple)}
+    .attendance-event h2{margin:0 0 5px;font-size:18px;color:var(--ink)}
+    .attendance-event p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+    .attendance-wallet{display:inline-block;margin-top:18px;color:#ded7ff;font-size:14px;text-underline-offset:4px}
+    .attendance-login[hidden],.attendance-event[hidden]{display:none}
     .attendance-footnote{margin:22px 2px 0;color:#a8b1c9;font-size:12px;line-height:1.7}
     @media(max-width:480px){.attendance-header{height:64px;width:calc(100% - 28px)}.attendance-main{width:calc(100% - 28px);margin-top:54px}.attendance-lead{font-size:14px}.attendance-card{border-radius:22px}}
   </style>
@@ -41,9 +46,14 @@
     <h1>오늘의 출석</h1>
     <p class="attendance-lead">오늘도 VOM에 들러 주셔서 반가워요.<br>하루 한 번, 출석을 남길 수 있어요.</p>
     <section class="attendance-card" aria-label="출석 상태">
+      <div class="attendance-event" id="attendanceEvent" hidden>
+        <h2>12월 12일 출석 이벤트</h2>
+        <p id="attendanceEventWindow"></p>
+      </div>
       <p class="attendance-status" id="attendanceStatus" role="status" aria-live="polite">로그인 정보를 확인하고 있어요.</p>
       <button class="attendance-check" id="attendanceButton" type="button" disabled>출석 정보를 불러오는 중…</button>
       <a class="attendance-login" id="attendanceLogin" href="/me/?next=%2Fattendance%2F" hidden>로그인 화면으로 이동하기</a>
+      <a class="attendance-wallet" href="/me/#myCouponsPanel">내 쿠폰함</a>
     </section>
   </main>
   <script>
@@ -54,8 +64,30 @@
       const button=document.getElementById('attendanceButton');
       const status=document.getElementById('attendanceStatus');
       const login=document.getElementById('attendanceLogin');
+      const eventPanel=document.getElementById('attendanceEvent');
+      const eventWindow=document.getElementById('attendanceEventWindow');
+      const closesAt=Date.parse('2026-12-13T00:00:00+09:00');
+      const eventLink=new URLSearchParams(location.search).get('event')==='one-two-day-20261212';
+      let windowTimer;
+      function updateEventWindow(){
+        clearTimeout(windowTimer);
+        const now=Date.now();
+        const isEventDate=now>=Date.parse('2026-12-12T00:00:00+09:00') && now<closesAt;
+        if(eventPanel.hidden && !eventLink && !isEventDate)return;
+        eventPanel.hidden=false;
+        if(now>=closesAt){
+          eventWindow.textContent='이벤트가 마감됐습니다. 받은 혜택은 내 쿠폰함에서 확인할 수 있습니다.';
+          return;
+        }
+        eventWindow.textContent='12월 12일 낮 12시 12분부터 밤 11시 59분까지 출석한 회원 중 선착순 3명에게 쿠폰을 지급합니다. 모임장은 집계에서 제외합니다.';
+        windowTimer=setTimeout(updateEventWindow,Math.min(closesAt-now+1,86400000));
+      }
+      updateEventWindow();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateEventWindow();});
       const setStatus=(message,state='')=>{status.textContent=message;status.dataset.state=state;};
-      const goLogin=()=>{location.replace('/me/?next=%2Fattendance%2F');};
+      const returnPath=eventLink?'/attendance/?event=one-two-day-20261212':'/attendance/';
+      login.href='/me/?next='+encodeURIComponent(returnPath);
+      const goLogin=()=>{location.replace(login.href);};
       async function updateStatus(action='status'){
         button.disabled=true;
         button.textContent=action==='checkin'?'출석 기록 중…':'출석 정보를 불러오는 중…';

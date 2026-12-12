@@ -74,6 +74,11 @@
 
 
 /* MY VOM coupon and point shop */
+#myCouponsPanel{scroll-margin-top:80px}
+#myCouponsPanel .wallet-shop{margin-top:16px;border-top:1px solid #dedbea}
+#myCouponsPanel .wallet-shop>summary{padding:12px 0;color:#595170;font-weight:700;cursor:pointer}
+#myCouponsPanel .wallet-shop .member-shop-list{margin-top:10px}
+#myCouponsPanel .member-coupon-row strong{font-size:15px}
 .coupon-shop-panel{margin-top:12px}.member-coupon-body{padding:14px 15px 16px;background:linear-gradient(135deg,#faf9ff,#f2fbfa)}.member-point-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;padding:15px;border:1px solid #dcd5ff;border-radius:15px;background:linear-gradient(115deg,#f1edff,#eaf8f6)}.member-point-card span{display:block;color:#7966dc;font:800 9px/1 "DM Sans",sans-serif;letter-spacing:1.15px}.member-point-card strong{display:block;margin-top:6px;color:#353b55;font:800 22px/1 "DM Sans",Pretendard,sans-serif;letter-spacing:-.8px}.member-point-card p{margin:0;color:#6f778c;font-size:10px;line-height:1.65}.member-coupon-heading{margin:18px 0 9px;color:#3b4058;font-size:13px}.member-coupon-list{display:grid;gap:8px}.member-coupon-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e6e2f1;border-radius:14px;background:#fff}.member-coupon-row>div{min-width:0}.member-coupon-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.member-coupon-title strong{color:#363b53;font-size:12px}.member-coupon-scope,.member-coupon-state{display:inline-flex;align-items:center;min-height:21px;padding:0 8px;border-radius:999px;font:800 9px Pretendard,sans-serif;white-space:nowrap}.member-coupon-scope{background:#eeebff;color:#6753d2}.member-coupon-state{background:#edf8f2;color:#34775c}.member-coupon-state.reserved{background:#fff4dd;color:#a66d22}.member-coupon-state.used{background:#edf0f6;color:#677089}.member-coupon-state.expired,.member-coupon-state.revoked{background:#fff0f3;color:#a45c6d}.member-coupon-row p{margin:6px 0 0;color:#757d90;font-size:10px;line-height:1.55}.member-coupon-row small{display:block;margin-top:5px;color:#969bab;font-size:9px}.member-coupon-error{margin:12px 0 0;padding:10px 11px;border-radius:11px;background:#fff3e8;color:#a16527;font-size:10px;line-height:1.55}.member-shop-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}.member-shop-card{padding:13px;border:1px solid #e7e3f2;border-radius:14px;background:rgba(255,255,255,.9)}.member-shop-card>span{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:#edf9f4;color:#35785f;font:800 8px Pretendard,sans-serif}.member-shop-card h3{margin:8px 0 0;color:#373d54;font-size:12px}.member-shop-card p{margin:6px 0 0;color:#7b8294;font-size:9px;line-height:1.55}.member-shop-card b{display:block;margin-top:9px;color:#7560d5;font-size:9px;line-height:1.45}@media(max-width:560px){.member-point-card{grid-template-columns:1fr;gap:8px}.member-shop-list{grid-template-columns:1fr}.member-coupon-row{gap:8px;flex-direction:column}.member-coupon-state{align-self:flex-start}}
 
 
@@ -223,19 +228,21 @@ function eventApplicationMarkup(){
 
 
 async function loadCouponCenter(){
-  myCoupons=[];
+  const ownerId=myMember?.id;
+  myCoupons=ownerId?null:[];
   shopProducts=[];
   myPointTotal=null;
   couponCenterError='';
-  if(!myMember?.id)return;
+  if(!ownerId)return;
   const [couponResponse,productResponse,pointResponse]=await Promise.all([
-    db.from('member_coupons').select('id,status,issued_at,expires_at,reserved_at,used_at,issued_note,point_shop_products(title,description,benefit_scope,purchase_mode,point_cost)').order('issued_at',{ascending:false}),
+    db.from('member_coupons').select('id,status,issued_at,expires_at,point_shop_products(title,description,benefit_scope)').eq('member_id',ownerId).order('issued_at',{ascending:false}),
     db.from('point_shop_products').select('id,code,title,description,benefit_scope,purchase_mode,point_cost,is_active,sort_order').eq('is_active',true).order('sort_order',{ascending:true}),
     db.from('live_results').select('results')
   ]);
+  if(myMember?.id!==ownerId)return;
   const errors=[couponResponse.error,productResponse.error,pointResponse.error].filter(Boolean);
   couponCenterError=errors.map(error=>error.message||'일부 정보를 불러오지 못했습니다.').join(' · ');
-  myCoupons=couponResponse.data||[];
+  myCoupons=couponResponse.error?null:(couponResponse.data||[]);
   shopProducts=productResponse.data||[];
   if(!pointResponse.error){
     myPointTotal=(pointResponse.data||[]).reduce((total,row)=>{
@@ -250,7 +257,7 @@ function couponProductForMember(coupon){
   return Array.isArray(raw)?(raw[0]||{}):(raw||{});
 }
 function memberCouponScope(scope){
-  return ({BUSKING:'버스킹',VOM_LIVE:'VOM LIVE',ALL:'전 행사'})[String(scope||'')]||'행사';
+  return ({BUSKING:'버스킹',VOM_LIVE:'VOM LIVE',HALF_VOM_OR_VOM_LIVE:'하프봄 · 봄라이브',ALL:'전 행사'})[String(scope||'')]||'행사';
 }
 function memberCouponStatus(status){
   return ({AVAILABLE:'사용 가능',RESERVED:'예약됨',USED:'사용 완료',EXPIRED:'만료됨',REVOKED:'발급 취소'})[String(status||'')]||'상태 확인';
@@ -266,15 +273,24 @@ function memberPointText(value){
   const number=Number(value)||0;
   return (Number.isInteger(number)?number.toLocaleString('ko-KR'):number.toLocaleString('ko-KR',{maximumFractionDigits:1}))+' P';
 }
+function currentCouponStatus(coupon){
+  if(coupon.status==='AVAILABLE' && coupon.expires_at && Date.parse(coupon.expires_at)<=Date.now())return 'EXPIRED';
+  return coupon.status;
+}
 function couponAndShopMarkup(){
-  const couponRows=myCoupons.length
+  const available=myCoupons?.filter(coupon=>currentCouponStatus(coupon)==='AVAILABLE').length;
+  const summary=available==null?'보유 쿠폰 조회 실패':'사용 가능 '+available+'장';
+  const couponRows=myCoupons===null
+    ? '<div class="coupon-empty">쿠폰을 불러오지 못했습니다. 페이지를 다시 열어 주세요.</div>'
+    : myCoupons.length
     ? myCoupons.map(coupon=>{
         const product=couponProductForMember(coupon);
         const expires=memberCouponDate(coupon.expires_at);
-        const state=String(coupon.status||'').toLowerCase();
-        return '<article class="member-coupon-row"><div><div class="member-coupon-title"><span class="member-coupon-scope">'+esc(memberCouponScope(product.benefit_scope))+'</span><strong>'+esc(product.title||'VOM 쿠폰')+'</strong></div><p>'+esc(product.description||'운영진이 발급한 쿠폰입니다.')+'</p>'+(expires?'<small>만료일 · '+esc(expires)+'</small>':'<small>만료일 없음</small>')+'</div><span class="member-coupon-state '+esc(state)+'">'+esc(memberCouponStatus(coupon.status))+'</span></article>';
+        const effectiveStatus=currentCouponStatus(coupon);
+        const state=String(effectiveStatus||'').toLowerCase();
+        return '<article class="member-coupon-row"><div><div class="member-coupon-title"><span class="member-coupon-scope">'+esc(memberCouponScope(product.benefit_scope))+'</span><strong>'+esc(product.title||'VOM 쿠폰')+'</strong></div><p>'+esc(product.description||'운영진이 발급한 쿠폰입니다.')+'</p>'+(expires?'<small>만료일 · '+esc(expires)+'</small>':'<small>만료일 없음</small>')+'</div><span class="member-coupon-state '+esc(state)+'">'+esc(memberCouponStatus(effectiveStatus))+'</span></article>';
       }).join('')
-    : '<div class="coupon-empty">아직 발급된 쿠폰이 없어요.<br>운영진이 발급하면 이곳에서 바로 확인할 수 있어요.</div>';
+    : '<div class="coupon-empty">아직 받은 쿠폰이 없습니다.</div>';
   const catalog=shopProducts.length
     ? shopProducts.map(product=>{
         const adminOnly=product.purchase_mode==='ADMIN_GRANT_ONLY';
@@ -282,14 +298,20 @@ function couponAndShopMarkup(){
       }).join('')
     : '<div class="coupon-empty">현재 준비된 상점 상품이 없어요.</div>';
   const error=couponCenterError?'<p class="member-coupon-error">일부 정보를 불러오지 못했습니다. 새로고침 후 다시 확인해 주세요.</p>':'';
-  return '<details id="myCouponsPanel" class="dashboard-detail coupon-shop-panel"><summary><div><b>내 쿠폰 · 상점</b><small>운영진 발급 쿠폰과 누적 포인트를 확인해요.</small></div><i>⌄</i></summary><div class="member-coupon-body"><div class="member-point-card"><div><span>VOM POINT</span><strong>'+esc(memberPointText(myPointTotal))+'</strong></div><p>포인트 상품은 준비 중이에요. 우선 참가권은 포인트로 구매할 수 없는 운영진 발급 쿠폰입니다.</p></div>'+error+'<h3 class="member-coupon-heading">내 쿠폰</h3><div class="member-coupon-list">'+couponRows+'</div><h3 class="member-coupon-heading">VOM 상점</h3><div class="member-shop-list">'+catalog+'</div></div></details>';
+  return '<details id="myCouponsPanel" class="dashboard-detail coupon-shop-panel"><summary><div><b>내 쿠폰함</b><small>'+esc(summary)+'</small></div><i>⌄</i></summary>'+
+    '<div class="member-coupon-body"><div class="member-coupon-list">'+couponRows+'</div>'+
+    '<details class="wallet-shop"><summary>포인트 · VOM 상점</summary><div class="member-point-card"><div><span>VOM POINT</span><strong>'+esc(memberPointText(myPointTotal))+'</strong></div></div>'+
+    '<div class="member-shop-list">'+catalog+'</div></details>'+error+'</div></details>';
 }
 
 function render(){
  document.querySelector('.eyebrow').textContent=isAdministrator?'ADMIN SPACE':'PERSONAL SPACE';
  document.querySelector('.title').textContent=isAdministrator?'관리자 공간':'MY VOM';
  document.querySelector('.lead').textContent=isAdministrator?'운영 자료와 가입 신청을 한곳에서 관리해요.':'내 프로필, 일정, 셋리스트와 문의를 한곳에서 관리해요.';
- if(isAdministrator)renderAdminDashboard();else if(myMember)renderDashboard();else renderWelcome();
+ if(isAdministrator)renderAdminDashboard();else if(myMember){
+   renderDashboard();
+   if(location.hash==='#myCouponsPanel')requestAnimationFrame(openMyCoupons);
+ }else renderWelcome();
 }
 function renderAdminDashboard(){
  app.innerHTML='<section class="card login-main"><h2>관리자로 로그인되어 있어요.</h2><p class="card-intro">필요한 운영 메뉴를 선택해 주세요.</p><div class="quick-links"><a class="quick-link" href="/admin-settings/"><div><b>운영 자료</b><small>운영 자료 · 이미지 보관함 · 알림 관리</small></div><span>→</span></a><a class="quick-link" href="/ot-admin/"><div><b>가입 관리</b><small>가입 신청 확인 · 사진과 라이브 자료 검토</small></div><span>→</span></a><a class="quick-link" href="/members/"><div><b>회원 관리</b><small>회원 정보 · 개인 계정 관리</small></div><span>→</span></a><a class="quick-link" href="/calendar/?create=1&type=OTHER"><div><b>개인 벙 등록</b><small>운영진이 확인한 벙을 일정과 참가 신청으로 등록</small></div><span>→</span></a><a class="quick-link" href="/convenience/"><div><b>편의 기능</b><small>파트 마법사 등 회원용 도구</small></div><span>→</span></a></div><button class="logout-button" onclick="logout()">로그아웃</button></section>';
@@ -397,6 +419,7 @@ function renderDashboard(){
         '<a class="quick-link" href="/calendar/?view=available"><div><b>참가 가능한 일정</b><small>현재 신청할 수 있는 공개 일정을 봐요.</small></div><span>→</span></a>'+
         '<button type="button" class="quick-link quick-link-button" onclick="openHangoutRequest()"><div><b>벙 개설 신청</b><small>양식을 복사해 운영진에게 바로 보내요.</small></div><span>→</span></button>'+
       '</div>'+
+      couponAndShopMarkup()+
       eventApplicationMarkup()+
       '<details class="member-utility"><summary><div><b>편의 기능</b><small>파트 마법사 등 회원용 도구</small></div><i>⌄</i></summary><div class="member-utility-list">'+
         '<a class="quick-link" href="/convenience/"><div><b>편의 기능 열기</b><small>승인된 회원이 파트 마법사와 회원 도구를 사용할 수 있어요.</small></div><span>→</span></a>'+
@@ -406,7 +429,7 @@ function renderDashboard(){
         '<a class="quick-link" href="/calendar/?view=available&type=OTHER"><div><b>개인 벙 찾아보기</b><small>열린 벙과 소모임 보기</small></div><span>→</span></a>'+
         '<a class="quick-link" href="https://pf.kakao.com/_xgIeFX" target="_blank" rel="noopener noreferrer"><div><b>VOM 카카오톡 채널</b><small>공지와 1:1 문의</small></div><span>↗</span></a>'+
       '</div></details>'+
-      '<details id="hangoutRequestForm" class="dashboard-detail hangout-request"><summary><div><b>VOM 벙 개설 신청 양식</b><small>복사해서 작성한 뒤, 편한 운영진에게 카카오톡으로 보내주세요.</small></div><i>⌄</i></summary><div class="hangout-request-body"><p>운영진이 확인한 뒤 카카오톡 일정표에 등록해 드려요.</p><pre class="hangout-request-template" aria-label="VOM 벙 개설 신청 양식">'+esc(hangoutRequestTemplate())+'</pre><button type="button" class="primary hangout-copy-button" onclick="copyHangoutRequest()">벙 양식 복사하기</button><p class="hangout-copy-note">복사 후 카카오톡에서 붙여넣고 빈칸을 채워 보내면 됩니다.</p></div></details>'+couponAndShopMarkup()+appInstallGuideMarkup()+
+      '<details id="hangoutRequestForm" class="dashboard-detail hangout-request"><summary><div><b>VOM 벙 개설 신청 양식</b><small>복사해서 작성한 뒤, 편한 운영진에게 카카오톡으로 보내주세요.</small></div><i>⌄</i></summary><div class="hangout-request-body"><p>운영진이 확인한 뒤 카카오톡 일정표에 등록해 드려요.</p><pre class="hangout-request-template" aria-label="VOM 벙 개설 신청 양식">'+esc(hangoutRequestTemplate())+'</pre><button type="button" class="primary hangout-copy-button" onclick="copyHangoutRequest()">벙 양식 복사하기</button><p class="hangout-copy-note">복사 후 카카오톡에서 붙여넣고 빈칸을 채워 보내면 됩니다.</p></div></details>'+appInstallGuideMarkup()+
     '</section>'+
     '<details id="accountSettings" class="account-settings"><summary><span class="settings-mark">⚙</span><div><b>연락처 · 알림 설정</b><small>휴대폰 번호 · 수신 동의 · 내 프로필 · 비밀번호</small></div><i class="settings-arrow">⌄</i></summary><div class="account-settings-body">'+
       '<section class="account-setting-panel"><h3>내 프로필</h3><p class="card-intro">사는 지역, 좋아하는 가수와 직업을 직접 수정할 수 있어요.</p><div class="profile-row"><div class="field profile-region"><label for="profileRegion">사는 지역</label><input id="profileRegion" maxlength="40" value="'+esc(myMember.region||'')+'" placeholder="예: 부천"><p class="help">시·구·도 단위만 입력해 주세요. 상세 주소는 저장하지 않아요.</p></div><div class="field"><label for="profileFavorite">좋아하는 가수</label><input id="profileFavorite" maxlength="150" value="'+esc(myMember.favorite_singers||'')+'" placeholder="예: 박효신"></div><div class="field"><label for="profileJob">직업</label><input id="profileJob" maxlength="80" value="'+esc(myMember.job||'')+'" placeholder="예: 삐에로"></div></div><div class="profile-message-settings"><div class="field"><label for="profilePhone">알림 받을 휴대폰 번호 <em style="font-style:normal;color:#9b9fb0;font-weight:500">(비공개)</em></label><input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="'+esc(myMember.phone||'')+'" placeholder="01012345678"><p class="profile-message-purpose">번호는 본인과 연락처 확인 권한이 있는 운영진만 볼 수 있어요. 긴급한 일정 변경·안전 안내가 있을 때 연락하는 용도와, 아래에서 선택한 알림톡 자동화에 사용합니다. 알림톡 발송을 위해 SOLAPI 등 메시지 서비스에 전달될 수 있으며 다른 회원에게는 공개되지 않습니다.</p></div><div class="notification-choices"><label class="notification-choice"><input id="profileUrgentContact" type="checkbox" '+(messaging.urgent_contact_enabled?'checked':'')+'>긴급한 일정 변경·안전 안내를 위해 운영진이 연락하는 데 동의</label><label class="notification-choice"><input id="profileMemberNotice" type="checkbox" '+(messaging.member_notice_enabled?'checked':'')+'>VOM 주요 공지·운영 안내 알림톡 받기 (선택)</label><label class="notification-choice"><input id="profileEventNotice" type="checkbox" '+(messaging.event_transaction_enabled?'checked':'')+'>내 일정 참가 신청·입금·확정·취소 알림톡 받기</label>'+operatorAlert+'</div><p class="help">각 항목은 따로 선택할 수 있고, 언제든 이 화면에서 동의를 바꿀 수 있어요.</p></div><button class="primary" onclick="saveProfile()">프로필 저장</button></section>'+
@@ -472,11 +495,14 @@ function mySetlistMarkup(){
     '<div class="my-song-grid"><div class="field'+titleClass+'"><label>곡명 <span style="color:#dc7430;font-size:9px">필수</span></label><input id="mySongTitle" maxlength="120" required value="'+esc(editing?.song_title||'')+'" placeholder="예: 기억을 걷는 시간"></div><div class="field'+artistClass+'"><label>원곡 가수 <span style="color:#dc7430;font-size:9px">필수</span></label><input id="mySongArtist" maxlength="120" required value="'+esc(editing?.artist_name||'')+'" placeholder="예: 넬"></div><div class="field wide"><label>듀엣 상대 <em style="font-style:normal;color:#9b9fb0;font-weight:500">(선택)</em></label><input id="mySongDuet" maxlength="100" list="mySongMemberOptions" value="'+esc(editing?.duet_name||'')+'" placeholder="이름을 입력하거나 목록에서 선택"><datalist id="mySongMemberOptions">'+duetOptions+'</datalist></div><div class="field wide'+referenceClass+' song-reference-field"><div class="song-reference-head"><label>재생 자료 <span style="color:#dc7430;font-size:9px">필수</span></label><small>유튜브 링크나 파일 중 하나만 등록해요.</small></div><div class="reference-mode" role="group" aria-label="재생 자료 선택"><button type="button" class="reference-mode-option'+(type==='link'?' is-selected':'')+'" data-reference-type="link" aria-pressed="'+(type==='link'?'true':'false')+'" onclick="setMySongReferenceType(&quot;link&quot;)"><span class="reference-mode-icon">▶</span><span><b>유튜브 링크</b><small>영상 주소 붙여넣기</small></span></button><button type="button" class="reference-mode-option'+(type==='file'?' is-selected':'')+'" data-reference-type="file" aria-pressed="'+(type==='file'?'true':'false')+'" onclick="setMySongReferenceType(&quot;file&quot;)"><span class="reference-mode-icon">↥</span><span><b>파일 첨부</b><small>영상 · 음성 · 악보</small></span></button></div><small class="reference-guide">둘 중 하나만 선택하면 필요한 입력칸이 열려요.</small></div><div id="mySongYoutubeField" class="field wide song-reference-input"'+(type==='link'?'':' hidden')+'><label>유튜브 링크 <span style="color:#dc7430;font-size:9px">필수</span></label><input id="mySongYoutube" inputmode="url" value="'+esc(editing?.youtube_url||'')+'" placeholder="https://youtu.be/..."></div><div id="mySongFileField" class="field wide song-reference-input"'+(type==='file'?'':' hidden')+'><label>영상 · 음원 · 참고 파일 <span style="color:#dc7430;font-size:9px">필수</span></label><label class="song-file-picker" for="mySongFile"><input id="mySongFile" type="file" accept=".mp3,.m4a,.mp4,.mov,.aac,.amr,.wav,.ogg,.opus,.flac,.3gp,.webm,.pdf,video/mp4,video/quicktime" onchange="updateMySongAttachmentLabel(this)"><span class="song-file-picker-icon">＋</span><span class="song-file-picker-copy"><b id="mySongFileLabel">파일 선택</b><small id="mySongFileHelp" class="my-file-help">'+fileHelp+'</small></span><span class="song-file-picker-arrow">찾아보기</span></label></div></div><div class="my-song-form-actions"><button type="button" class="primary" onclick="saveMySong()">'+(editing?'개인곡 수정 저장':'개인곡 저장')+'</button><button type="button" class="cancel-song" onclick="cancelMySongEdit()">취소</button>'+(editing?'<button type="button" class="delete-editor" onclick="deleteMySong('+Number(editing.id)+')">삭제</button>':'')+'</div></div></div>'+setlistGuide+'</div>':'';
   return '<details class="dashboard-detail my-setlist-details" id="mySetlistDetails"><summary class="my-setlist-toggle"><div><b>MY SETLIST</b><small>내 개인곡과 재생 자료를 관리해요.</small></div><i>⌄</i></summary><section class="card my-setlist-workspace" id="mySetlistWorkspace"><div class="setlist-heading"><div><h2>MY SETLIST <span class="en">PERSONAL SONGS</span></h2><p class="card-intro">버스킹에 쓸 내 개인곡과 재생 자료를 관리해요.</p><p class="setlist-required"><b>등록 전 필수</b> · 곡명 · 원곡 가수 · 재생 링크 또는 파일</p></div><div class="setlist-tools">'+(issueCount?'<span class="setlist-alert">⚠ 수정 필요 '+issueCount+'곡</span>':'')+'<span class="setlist-count">'+mySongs.length+'곡</span><button type="button" class="open-setlist-editor" onclick="openMySetlistEditor()">＋ 셋리스트 만들기</button></div></div><div id="mySongList" class="my-song-list">'+list+'</div>'+editor+'<p class="setlist-footnote"><b>내 곡만</b> 추가·수정·삭제할 수 있어요. 다른 회원의 곡과 전체 관리 기능은 운영진이 Members에서 관리합니다.</p></section></details>';
 }
+window.addEventListener('hashchange',()=>{
+  if(myMember && location.hash==='#myCouponsPanel')openMyCoupons();
+});
 function openMyCoupons(){
   const panel=document.getElementById('myCouponsPanel');
   if(!panel)return;
   panel.open=true;
-  panel.scrollIntoView({behavior:'smooth',block:'center'});
+  panel.scrollIntoView({block:'start'});
 }
 function focusMySetlist(focusEditor=false){
   const panel=document.getElementById('mySetlistDetails');
