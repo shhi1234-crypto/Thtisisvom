@@ -90,26 +90,47 @@
       const goLogin=()=>{location.replace(login.href);};
       async function updateStatus(action='status'){
         button.disabled=true;
+        button.hidden=false;
+        login.hidden=true;
         button.textContent=action==='checkin'?'출석 기록 중…':'출석 정보를 불러오는 중…';
         try{
           const {data,error}=await db.functions.invoke('member-attendance',{body:{action}});
-          if(error){if(error.context?.status===401){goLogin();return;}throw error;}
-          if(data?.error){if(data.code==='auth_required'){goLogin();return;}if(data.code==='active_member_required'){setStatus('승인된 VOM 회원으로 로그인하면 출석을 남길 수 있어요.','error');login.hidden=false;button.hidden=true;return;}throw new Error(data.error);}
-          if(data.checked_in){setStatus(action==='checkin'&&data.just_checked_in?'오늘 출석을 남겼어요. 반가워요!':'오늘 출석은 이미 완료했어요. 내일 또 만나요.','done');button.textContent='오늘 출석 완료 ✓';button.disabled=true;return;}
+          let result=data;
+          if(error){
+            if(error.context?.status===401){goLogin();return;}
+            try{result=await error.context?.clone().json();}catch(_){}
+            if(!result?.code)throw error;
+          }
+          if(result?.error){
+            if(result.code==='auth_required'){goLogin();return;}
+            if(result.code==='active_member_required'){
+              setStatus('출석은 활동 회원 계정으로 이용할 수 있어요. 관리자 계정이라면 MY VOM에서 로그아웃한 뒤 회원 계정으로 로그인해 주세요.','error');
+              login.textContent='MY VOM에서 계정 확인하기';login.hidden=false;button.hidden=true;return;
+            }
+            throw new Error(result.error);
+          }
+          if(!result||typeof result.checked_in!=='boolean')throw new Error('invalid_response');
+          if(result?.checked_in){setStatus(action==='checkin'&&result.just_checked_in?'오늘 출석을 남겼어요. 반가워요!':'오늘 출석은 이미 완료했어요. 내일 또 만나요.','done');button.textContent='오늘 출석 완료 ✓';button.disabled=true;return;}
           setStatus('로그인되어 있어요. 버튼을 누르면 오늘 출석이 저장됩니다.');
           button.dataset.action='checkin';
           button.textContent='오늘 출석 체크하기';button.disabled=false;
         }catch(error){
-          setStatus(error.message||'출석 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.','error');
+          setStatus('출석 정보를 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.','error');
           button.textContent='다시 불러오기';button.disabled=false;
           button.dataset.action='status';
         }
       }
       button.addEventListener('click',()=>updateStatus(button.dataset.action==='status'?'status':'checkin'));
       (async()=>{
-        const {data}=await db.auth.getSession();
-        if(!data?.session?.access_token){goLogin();return;}
-        await updateStatus();
+        try{
+          const {data,error}=await db.auth.getSession();
+          if(error)throw error;
+          if(!data?.session?.access_token){goLogin();return;}
+          await updateStatus();
+        }catch(_){
+          setStatus('로그인 상태를 확인하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.','error');
+          button.textContent='다시 불러오기';button.dataset.action='status';button.disabled=false;
+        }
       })();
     })();
   </script>

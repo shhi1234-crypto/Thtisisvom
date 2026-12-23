@@ -1,0 +1,29 @@
+/* Readable labels and supporting copy on the LIVE, BUSKING and PRACTICE pages. */
+html[data-vom-theme="dark"] :is(.tags,.u-tags,.hero-tags) span{
+  background:#e7eaf5!important;
+  border-color:#c9d1e4!important;
+  color:#34415c!important;
+  font-size:12px!important;
+  font-weight:700;
+  line-height:1.4;
+}
+html[data-vom-theme="dark"] :is(.process-card,.u-process-card) p{
+  color:#52617b!important;
+  font-size:13px!important;
+  line-height:1.65!important;
+}
+html[data-vom-theme="dark"] :is(.process-card,.u-process-card) h3{
+  font-size:15px!important;
+  line-height:1.4;
+}
+html[data-vom-theme="dark"] :is(.hero-copy,.u-copy){
+  color:#c9d3e6!important;
+  font-size:14px!important;
+  line-height:1.8!important;
+}
+@media(max-width:700px){
+  html[data-vom-theme="dark"] :is(.tags,.u-tags,.hero-tags){gap:7px}
+  html[data-vom-theme="dark"] :is(.tags,.u-tags,.hero-tags) span{padding:8px 11px}
+  html[data-vom-theme="dark"] :is(.hero-copy,.u-copy){font-size:13px!important}
+  html[data-vom-theme="dark"] :is(.process-card,.u-process-card){min-height:0}
+}
