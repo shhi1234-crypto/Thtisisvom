@@ -39,6 +39,16 @@ main{max-width:680px;margin:0 auto;padding:35px 18px 90px}a{color:#6e58cf;text-d
 .apply-guide-note{margin:10px 0 0;color:#747b8e;font-size:10px;line-height:1.55}
 @keyframes applyGuideFlow{0%{transform:translateX(-100%)}55%,100%{transform:translateX(300%)}}
 @media(max-width:600px){.apply-guide-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){
+  .coupon-admin-form,.admin-finance-grid{grid-template-columns:minmax(0,1fr)}
+  .coupon-admin-form>div,.admin-finance-grid>div{min-width:0}
+  .coupon-admin-form input:not([type="checkbox"]),
+  .coupon-admin-form select,.admin-finance-grid input{
+    display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  }
+  .coupon-admin-form input[type="datetime-local"]{min-height:44px}
+  .coupon-checks label{min-height:36px}
+}
 @media(prefers-reduced-motion:reduce){.apply-guide-progress i{animation:none}}
 .application-reason{margin:9px 0 0;color:#555d75;font-size:14px;line-height:1.65}
 .application-recovery{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
