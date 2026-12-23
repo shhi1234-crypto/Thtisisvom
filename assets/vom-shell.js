@@ -253,6 +253,8 @@
       .vom-shell-fallback-overlay.open{display:flex}
       .vom-shell-fallback-card{
         width:min(380px,100%);
+        max-height:calc(100dvh - 90px);
+        overflow-y:auto;
         margin-top:55px;
         padding:16px;
         border-radius:24px;
@@ -331,7 +333,7 @@
 
   function activeKey() {
     if (path === '/') return 'home';
-    if (path === '/calendar' || path.startsWith('/calendar/')) return 'calendar';
+    if (/^\/(calendar|schedule|apply)(\/|$)/.test(path)) return 'calendar';
     if (path === '/members' || path.startsWith('/members/')) return 'members';
     if (path === '/me' || path.startsWith('/me/')) return 'me';
     if (path === '/ot-room' || path.startsWith('/ot-room/')) return 'join';
@@ -357,7 +359,7 @@
 
     nav.querySelector('button').addEventListener('click', function () {
       if (typeof window.openMenu === 'function') {
-        window.openMenu();
+        window.openMenu(this);
         return;
       }
       window.location.href = '/';
@@ -573,13 +575,22 @@
       '</div>';
     document.body.appendChild(overlay);
 
-    const open = function () {
+    let opener = null;
+    const open = function (trigger) {
+      opener = trigger instanceof HTMLElement ? trigger : document.activeElement;
       overlay.classList.add('open');
       overlay.setAttribute('aria-hidden', 'false');
+      if (opener instanceof HTMLElement) opener.setAttribute('aria-expanded', 'true');
+      overlay.querySelector('.vom-shell-close').focus();
     };
     const close = function () {
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
+      if (opener instanceof HTMLElement) {
+        opener.setAttribute('aria-expanded', 'false');
+        opener.focus();
+      }
+      opener = null;
     };
 
     overlay.querySelector('.vom-shell-close').addEventListener('click', close);
@@ -594,7 +605,6 @@
       button.className = 'vom-shell-menu-trigger';
       button.setAttribute('aria-label', '메뉴 열기');
       button.textContent = '☰';
-      button.addEventListener('click', open);
       host.appendChild(button);
     } else if (!host && !document.querySelector('.vom-shell-menu-trigger')) {
       const button = document.createElement('button');
@@ -602,12 +612,50 @@
       button.className = 'vom-shell-menu-trigger vom-shell-floating-menu-trigger';
       button.setAttribute('aria-label', '메뉴 열기');
       button.textContent = '☰';
-      button.addEventListener('click', open);
       document.body.appendChild(button);
     }
 
-    window.openMenu = window.openMenu || open;
-    window.closeMenu = window.closeMenu || close;
+    document.querySelectorAll('.vom-shell-menu-trigger').forEach(function (button) {
+      button.setAttribute('aria-controls', overlay.id);
+      button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('click', function () { open(button); });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && overlay.classList.contains('open')) close();
+    });
+    window.openMenu = open;
+    window.closeMenu = close;
+  }
+
+  function setupLegacyMenu() {
+    const card=document.querySelector('.menu-card');
+    const overlay=card?.parentElement;
+    if(!overlay)return;
+    const triggerSelector='.menu-btn, nav.bottom button';
+    let opener=null;
+    const mark=button=>{
+      if(overlay.id)button.setAttribute('aria-controls',overlay.id);
+      button.setAttribute('aria-expanded',String(overlay.classList.contains('open')));
+    };
+    document.querySelectorAll(triggerSelector).forEach(mark);
+    document.addEventListener('click',event=>{
+      const button=event.target.closest?.(triggerSelector);
+      if(button){opener=button;mark(button);}
+    },true);
+    const sync=()=>{
+      const opened=overlay.classList.contains('open');
+      overlay.setAttribute('aria-hidden',String(!opened));
+      document.querySelectorAll(triggerSelector).forEach(mark);
+      if(opened)card.querySelector('button')?.focus();
+      else if(opener){opener.focus();opener=null;}
+    };
+    new MutationObserver(sync).observe(overlay,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!overlay.classList.contains('open'))return;
+      if(typeof window.closeMenu==='function')window.closeMenu();
+      else overlay.classList.remove('open');
+    });
+    sync();
   }
 
   function setUnifiedMenu(isAdmin=false,isOperator=false,approved=false) {
@@ -618,7 +666,7 @@
         const logout=/logout|로그아웃/i.test(button.id+' '+button.textContent);
         button.classList.toggle('vom-legacy-admin-menu',!isAdmin||!logout);
       });
-      const links=approved?[['MY VOM','/me/'],['MEMBERS','/members/'],['CALENDAR','/calendar/']]:[['로그인하기','/me/'],['회원가입하기','/ot-room/']];
+      const links=approved?[['MY VOM','/me/'],['일정 · 참가 신청','/calendar/'],['멤버스','/members/'],['편의 기능','/convenience/'],['출석 체크','/attendance/']]:[['로그인하기','/me/'],['회원가입하기','/ot-room/']];
       links.push(['HOME','/'],['INFO','/info/'],['VOM LIVE','/live/'],['BUSKING','/busking/'],['PRACTICE','/practice/'],['NOTICE','/#homeNews'],['Q&A','/qna/'],['EVENT','/event/'],['KAKAO CHANNEL','https://pf.kakao.com/_xgIeFX','external']);
       if(isAdmin||isOperator)links.push(['가입 관리','/ot-admin/']);
       if(isAdmin)links.push(['운영자료 · ADMIN SETTINGS','/admin-settings/'],['SITE LOG','/site-log/']);
@@ -692,7 +740,7 @@
     if (/^\/(me|admin-settings|admin|operator-alert|site-log|ot-room|ot-admin)(\/|$)/.test(path)) return;
     const script = document.createElement('script');
     script.id = 'vom-consultation-script';
-    script.src = '/assets/vom-consultation.js?v=1';
+    script.src = '/assets/vom-consultation.js?v=2';
     script.async = false;
     document.body.appendChild(script);
   }
@@ -932,6 +980,7 @@
     normalizeBackLinks();
     keepBackLinksNormalized();
     ensureFallbackMenu();
+    setupLegacyMenu();
     setUnifiedMenu();
     refreshShell();
     loadSitePopup();

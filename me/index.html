@@ -340,7 +340,7 @@ function renderAdminDashboard(){
 
 function memberReturnPath(){
  const next=new URLSearchParams(location.search).get('next');
- if(!next||/[\\\x00-\x1f\x7f]/.test(next)||!/^\/(members|calendar|schedule|live|busking|apply|convenience|one-song|attendance)(\/|$)/.test(next))return '';
+ if(!next||/[\\\x00-\x1f\x7f]/.test(next)||!/^\/(members|calendar|schedule|live|busking|apply|convenience|one-song|attendance|qna|planner)(\/|$)/.test(next))return '';
  return next;
 }
 function renderWelcome(){
@@ -699,7 +699,7 @@ async function loginAdministrator(){
  const form=document.getElementById('adminLoginForm');if(!form.reportValidity())return;const btn=document.getElementById('adminLoginSubmit'),note=document.getElementById('adminLoginNotice');if(btn.disabled)return;btn.disabled=true;note.hidden=true;
  try{const {data,error}=await db.auth.signInWithPassword({email:document.getElementById('adminEmail').value.trim(),password:document.getElementById('adminPassword').value});if(error)throw new Error('관리자 이메일과 비밀번호를 확인해 주세요.');
    const context=await requestAccess({action:'context'},data.session.access_token);if(!context.is_admin){await db.auth.signOut({scope:'local'});throw new Error('관리자 계정으로 로그인해 주세요.');}
-   const next=new URLSearchParams(location.search).get('next');location.replace(next&&/^\/(members|calendar|schedule|live|busking|apply|convenience|one-song|attendance)(\/|$)/.test(next)?next:'/admin-settings/');
+   location.replace(memberReturnPath()||'/admin-settings/');
  }catch(error){await db.auth.signOut({scope:'local'});note.textContent=error.message||'관리자 로그인을 확인하지 못했습니다.';note.hidden=false;}finally{btn.disabled=false;}
 }
 async function loginAccount(){
@@ -755,7 +755,7 @@ document.getElementById('menuOverlay').addEventListener('click',e=>{if(e.target=
  }finally{window.clearTimeout(slow);}
 })();
 </script>
-<script src="/assets/vom-shell.js?v=26"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body>
 </html>
 

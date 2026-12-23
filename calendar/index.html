@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/vom-access.js?v=2"></script>
+<script src="/assets/vom-access.js?v=4"></script>
 
 <style>
 :root{
@@ -4770,7 +4770,7 @@ async function openScheduleDetail(item){
 
       ${setlistCta}
 
-      ${String(item.event_date||'')>='2026-11-01' ? '<a class="schedule-setlist-cta" href="/apply/?id='+Number(item.id)+'"><div><strong>참가 신청 · 신청 현황</strong><small>홈페이지에서 신청 및 취소, 확정 상태를 확인해요</small></div><span>→</span></a>' : ''}
+      ${String(item.event_date||'')>='2026-11-01' && (item.application_enabled===true||adminMode) ? '<a class="schedule-setlist-cta" href="/apply/?id='+Number(item.id)+'"><div><strong>'+(item.application_enabled===true?'참가 신청 · 신청 현황':'참가 신청 관리')+'</strong><small>'+(item.application_enabled===true?'신청·취소 및 확정 상태를 확인해요':'참가비와 신청 내역을 관리해요')+'</small></div><span>→</span></a>' : ''}
 
       ${
         item.host_note
@@ -7419,6 +7419,8 @@ document
 
 async function start(){
 
+  if(window.vomAccessReady && !(await window.vomAccessReady)) return;
+
   buildTimeSelects();
 
   bindCropper();
@@ -7456,7 +7458,7 @@ document
 start();
 </script>
 
-<script src="/assets/vom-somoim.js?v=2"></script>
-<script src="/assets/vom-shell.js?v=19"></script>
+<script src="/assets/vom-somoim.js?v=3"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body>
 </html>

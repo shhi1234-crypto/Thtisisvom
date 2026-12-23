@@ -13,16 +13,16 @@
     {
       category: 'VOM 이용안내',
       title: 'VOM은 어떻게 참여하나요?',
-      body: 'VOM의 일정과 기본 안내는 홈페이지 캘린더에서 확인할 수 있어요. 연습모임을 제외한 참가 신청은 각 일정의 소모임 앱에서 진행합니다.',
+      body: 'VOM 일정은 홈페이지 캘린더에서 확인해요. 11월 이후 일정은 신청 버튼이 열린 경우 홈페이지에서 참가를 신청할 수 있어요. 연습모임은 운영진에게 문의해 주세요.',
       href: '/calendar/',
       link: '일정 보러가기'
     },
     {
       category: '모임 참여',
       title: '참가 신청은 어디서 하나요?',
-      body: '연습모임을 제외한 참가 신청은 각 일정의 소모임 앱에서 진행합니다. 원하는 일정의 정모에서 참석 신청해 주세요. 참가 인원·마감·참가비·준비 사항은 해당 정모 공지를 기준으로 확인하면 됩니다. 연습모임은 소모임 앱에 별도로 올라가지 않으며 운영진 문의로 개설합니다.',
-      href: '/calendar/',
-      link: '일정 확인하기'
+      body: '캘린더에서 신청 가능한 일정을 선택한 뒤 참가 신청 버튼을 눌러 주세요. 11월 이전 일정은 해당 소모임 모집글에서 신청해요. 연습모임은 운영진에게 문의해 주세요.',
+      href: '/calendar/?view=available#calendarContainer',
+      link: '신청 가능한 일정 보기'
     },
     {
       category: '공연·버스킹',
@@ -34,7 +34,7 @@
     {
       category: '일정',
       title: '일정은 어디서 확인하나요?',
-      body: 'VOM의 전체 일정과 세부 내용을 캘린더에서 확인할 수 있어요. 날짜·장소·시간이 바뀌는 경우에는 해당 일정 공지와 소모임 안내가 가장 최신입니다.',
+      body: '캘린더에서 전체 일정과 날짜·장소·시간을 확인할 수 있어요. 변경 사항은 해당 일정의 상세 안내를 확인해 주세요.',
       href: '/calendar/',
       link: '캘린더 열기'
     },
@@ -54,7 +54,8 @@
     }
   ];
   const CATEGORIES = FAQS.map(function (item) { return item.category; });
-  const state = { open: false, view: 'home', member: null, token: '', loadingMember: false, inquiries: [], loadingInquiries: false, selectedFaq: null };
+  const state = { open: false, view: 'home', member: null, token: '', inquiries: [], loadingInquiries: false, inquiriesError: false, selectedFaq: null };
+  let memberLoad=null;
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -111,25 +112,19 @@
     return data || {};
   }
 
-  async function loadMember() {
-    if (state.loadingMember) return state.member;
-    state.loadingMember = true;
-    state.token = storedAccessToken();
-    if (!state.token) {
-      state.member = null;
-      state.loadingMember = false;
-      return null;
-    }
-    try {
-      const payload = await memberAccount('whoami');
-      state.member = payload && (payload.member || (payload.data && payload.data.member)) || null;
-      if (!state.member || !state.member.id) state.member = null;
-    } catch (_) {
-      state.member = null;
-    } finally {
-      state.loadingMember = false;
-    }
-    return state.member;
+  function loadMember() {
+    if(memberLoad)return memberLoad;
+    memberLoad=(async()=>{
+      state.token=storedAccessToken();
+      if(!state.token){state.member=null;return null;}
+      try{
+        const payload=await memberAccount('whoami');
+        state.member=payload&&(payload.member||(payload.data&&payload.data.member))||null;
+        if(!state.member?.id)state.member=null;
+      }catch(_){state.member=null;}
+      return state.member;
+    })().finally(()=>{memberLoad=null;});
+    return memberLoad;
   }
 
   function statusText(status) {
@@ -177,8 +172,9 @@
   }
 
   function loginMarkup() {
+    const destination='/qna/?contact='+(state.view==='mine'?'mine':'form');
     return '<button type="button" class="vc-back" data-vc-action="home">← 문의 홈</button>' +
-      '<article class="vc-login-card"><span class="vc-answer-category">MEMBER ONLY</span><h2>회원 계정으로 문의해 주세요</h2><p>문의 내용과 답변은 MY VOM에 로그인된 회원 계정으로 안전하게 연결돼요.</p><a class="vc-primary" href="/me/">MY VOM 로그인하기 <span>→</span></a><button type="button" class="vc-secondary" data-vc-action="home">빠른 안내로 돌아가기</button></article>';
+      '<article class="vc-login-card"><span class="vc-answer-category">MEMBER ONLY</span><h2>회원 계정으로 문의해 주세요</h2><p>문의 내용과 답변은 MY VOM에 로그인된 회원 계정으로 연결돼요. 로그인하면 문의 화면으로 돌아와요.</p><a class="vc-primary" href="/me/?next=' + encodeURIComponent(destination) + '">MY VOM 로그인하기 <span>→</span></a><button type="button" class="vc-secondary" data-vc-action="home">빠른 안내로 돌아가기</button></article>';
   }
 
   function formMarkup() {
@@ -202,7 +198,7 @@
 
   function mineMarkup() {
     if (!state.member) return loginMarkup();
-    const list = state.loadingInquiries ? '<div class="vc-empty">내 문의를 불러오는 중이에요.</div>' : state.inquiries.length ? state.inquiries.map(inquiryMarkup).join('') : '<div class="vc-empty">아직 남긴 문의가 없어요.<br>궁금한 점이 생기면 편하게 남겨 주세요.</div>';
+    const list = state.loadingInquiries ? '<div class="vc-empty">내 문의를 불러오는 중이에요.</div>' : state.inquiriesError ? '<div class="vc-empty">내 문의를 불러오지 못했어요. 아래 새로고침을 눌러 주세요.</div>' : state.inquiries.length ? state.inquiries.map(inquiryMarkup).join('') : '<div class="vc-empty">아직 남긴 문의가 없어요.<br>궁금한 점이 생기면 편하게 남겨 주세요.</div>';
     return '<button type="button" class="vc-back" data-vc-action="home">← 문의 홈</button><div class="vc-form-head vc-mine-head"><span class="vc-answer-category">MY CONTACTS</span><h2>내 문의</h2><p><b>' + esc(memberName()) + '</b>님의 문의와 운영진 답변을 확인해요.</p></div><div class="vc-inquiry-list">' + list + '</div><div class="vc-bottom-actions"><button type="button" class="vc-primary" data-vc-action="form">새 문의 작성하기 <span>→</span></button><button type="button" class="vc-secondary" data-vc-action="reload-mine">새로고침</button></div>';
   }
 
@@ -228,24 +224,31 @@
     root.querySelector('.vc-fab').setAttribute('aria-expanded', state.open ? 'true' : 'false');
     if (state.open) {
       root.querySelector('.vc-panel').focus({ preventScroll: true });
-      loadMember().then(function () { renderBody(); });
+      loadMember().then(function () {
+        if(!state.open)return;
+        if(state.view==='mine'&&state.member){loadInquiries();return;}
+        if(state.view==='form'&&root.querySelector('#vomConsultationForm'))return;
+        renderBody();
+      });
     }
   }
 
   async function loadInquiries() {
     if (!state.member || state.loadingInquiries) return;
     state.loadingInquiries = true;
-    renderBody();
+    state.inquiriesError=false;
+    if(state.view==='mine')renderBody();
     try {
       const payload = await memberAccount('consultation_list');
       const data = payload && payload.inquiries;
       state.inquiries = Array.isArray(data) ? data : [];
     } catch (error) {
       state.inquiries = [];
+      state.inquiriesError=true;
       toast(errorMessage(error, '내 문의를 불러오지 못했습니다.'), true);
     } finally {
       state.loadingInquiries = false;
-      renderBody();
+      if(state.view==='mine')renderBody();
     }
   }
 
@@ -332,7 +335,11 @@
       renderBody();
       if (state.view === 'mine') loadInquiries();
     },
-    refresh: function () { loadMember().then(function () { if (state.open) renderBody(); }); }
+    refresh: function () { loadMember().then(function () { if (state.open && !root.querySelector('#vomConsultationForm')) renderBody(); }); }
   };
   window.dispatchEvent(new Event('vom-consultation-ready'));
+  if(path==='/qna'){
+    const contact=new URLSearchParams(location.search).get('contact');
+    if(contact==='form'||contact==='mine')window.VOMConsultation.open(contact);
+  }
 })();

@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/vom-access.js?v=2"></script><style>
+<script src="/assets/vom-access.js?v=4"></script><style>
 :root{--ink:#14182b;--muted:#74798b;--purple:#7762df;--line:rgba(31,36,66,.08)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;font-family:"Noto Sans KR",sans-serif;color:var(--ink);background:#f8f7fa}
@@ -102,6 +102,7 @@ async function checkAdmin(){
 }
 
 async function start(){
+ if(window.vomAccessReady&&!(await window.vomAccessReady))return;
  const id=new URLSearchParams(location.search).get('id');
  if(!id){document.getElementById('page').innerHTML='<div class="empty">선택된 일정이 없습니다.<br><br><a href="/calendar/">CALENDAR →</a></div>';return}
 
@@ -134,7 +135,7 @@ async function start(){
  <div class="detail-meta"><div class="info"><small>DATE</small><strong>${esc(formatDate(row.event_date))}</strong></div><div class="info"><small>TIME</small><strong>${esc(makeTime(row)||'시간 미정')}</strong></div><div class="info"><small>PLACE</small><strong>${esc(place?.name||row.location||'장소 미정')}</strong></div></div>
  ${row.description?`<div class="desc">${esc(row.description).replace(/\n/g,'<br>')}</div>`:''}
  ${row.host_note?`<div class="host-note"><div class="host-note-label">HOST NOTE</div><div class="host-note-title">주최자 안내</div><div class="host-note-body">${esc(row.host_note).replace(/\n/g,'<br>')}</div></div>`:''}
- ${String(row.event_date||'')>='2026-11-01'?'<a href="/apply/?id='+Number(row.id)+'" class="setlist-cta"><div><strong>홈페이지 참가 신청</strong><small>신청 · 취소 · 확정 상태</small></div><span>→</span></a>':''}
+ ${String(row.event_date||'')>='2026-11-01'&&(row.application_enabled===true||adminMode)?'<a href="/apply/?id='+Number(row.id)+'" class="setlist-cta"><div><strong>'+(row.application_enabled===true?'참가 신청 · 신청 현황':'참가 신청 관리')+'</strong><small>'+(row.application_enabled===true?'신청·취소 및 확정 상태':'참가비와 신청 내역 관리')+'</small></div><span>→</span></a>':''}
  ${setlistCta}</section>`;
 }
 
@@ -159,6 +160,6 @@ function closeMenu(){document.getElementById('menuOverlay').classList.remove('op
 document.getElementById('menuOverlay').addEventListener('click',function(e){if(e.target===this)closeMenu()});
 
 start();
-</script><script src="/assets/vom-somoim.js?v=2"></script>
-<script src="/assets/vom-shell.js?v=19"></script>
+</script><script src="/assets/vom-somoim.js?v=3"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body></html>

@@ -791,16 +791,18 @@ async function start(){
   const intro=params.get('intro');
   if(!memberAccess.approved&&params.get('upcoming')==='1'){location.replace('/me/?next='+encodeURIComponent(location.pathname+location.search));return;}
 
-  const [e,l,m,r]=await Promise.all([
+  const [e,l,m,r,a]=await Promise.all([
     db.from('events_public').select('*').order('event_date',{ascending:true}),
     db.from('locations').select('*'),
     adminMode
       ? db.from('members').select('id,name,nickname,role,region,join_order').eq('is_active',true)
       : db.from('members_display').select('*'),
-    db.from('busking_repertoire').select('*').order('updated_at',{ascending:false})
+    db.from('busking_repertoire').select('*').order('updated_at',{ascending:false}),
+    memberAccess.approved && /^\d+$/.test(id||'') ? db.from('events').select('id,application_enabled').eq('id',Number(id)) : Promise.resolve({data:[]})
   ]);
 
-  events=e.data||[];
+  const applicationFlags=new Map((a.data||[]).map(row=>[String(row.id),row.application_enabled]));
+  events=(e.data||[]).map(row=>({...row,application_enabled:applicationFlags.get(String(row.id))===true}));
   locations=l.data||[];
   members=(m.data||[]).sort(compareMembers);
   repertoire=r.data||[];
@@ -1204,7 +1206,7 @@ function renderDetail(id){
     <section class="detail">
       <div class="type">BUSKING</div>
       <h1>${esc(row.title||'')}</h1>
-      ${String(row.event_date||'')>='2026-11-01'?'<a href="/apply/?id='+Number(row.id)+'" class="setlist-cta" style="display:block;padding:16px;margin:17px 0;text-decoration:none;background:#eeeaff;color:#6653cb;font-weight:800">🎤 홈페이지 참가 신청 · 신청 현황 →</a>':''}
+      ${String(row.event_date||'')>='2026-11-01'&&(row.application_enabled===true||adminMode)?'<a href="/apply/?id='+Number(row.id)+'" class="setlist-cta" style="display:block;padding:16px;margin:17px 0;text-decoration:none;background:#eeeaff;color:#6653cb;font-weight:800">'+(row.application_enabled===true?'참가 신청 · 신청 현황':'참가 신청 관리')+' →</a>':''}
       ${img?`<div class="detail-image"><img src="${attr(img)}" alt=""></div>`:`<div class="detail-image">Voice of Melody</div>`}
       <div class="detail-meta">
         <div class="info"><small>DATE</small><strong>${esc(formatDate(row.event_date))}</strong></div>
@@ -2228,7 +2230,7 @@ function closeMenu(){menuOverlay.classList.remove('open')}
 
 start();
 </script>
-<script src="/assets/vom-somoim.js?v=2"></script>
-<script src="/assets/vom-shell.js?v=19"></script>
+<script src="/assets/vom-somoim.js?v=3"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body>
 </html>

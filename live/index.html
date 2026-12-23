@@ -1606,6 +1606,11 @@ async function loadAllData(){
         }
       );
 
+  const requestedId = new URLSearchParams(location.search).get('id');
+  const applicationRequest = memberAccess.approved && /^\d+$/.test(requestedId||'')
+    ? db.from('events').select('id,application_enabled').eq('id',Number(requestedId))
+    : Promise.resolve({data:[]});
+
 
   const resultRequest =
     db
@@ -1635,14 +1640,16 @@ async function loadAllData(){
     eventResponse,
     resultResponse,
     participantResponse,
-    memberResponse
+    memberResponse,
+    applicationResponse
   ] =
     await Promise.all([
       locationRequest,
       eventRequest,
       resultRequest,
       participantRequest,
-      memberRequest
+      memberRequest,
+      applicationRequest
     ]);
 
 
@@ -1650,8 +1657,8 @@ async function loadAllData(){
     locationResponse.data || [];
 
 
-  events =
-    eventResponse.data || [];
+  const applicationFlags = new Map((applicationResponse.data||[]).map(row=>[String(row.id),row.application_enabled]));
+  events = (eventResponse.data||[]).map(row=>({...row,application_enabled:applicationFlags.get(String(row.id))===true}));
 
 
   results =
@@ -2508,7 +2515,7 @@ async function renderDetail(id){
         ${escapeHtml(event.title || '')}
       </h1>
 
-      ${String(event.event_date||'')>='2026-11-01' ? '<a href="/apply/?id='+Number(event.id)+'" style="display:block;margin:18px 0;padding:15px 19px;border-radius:15px;background:#eeeaff;color:#6653cb;font-weight:800;text-decoration:none">🎤 홈페이지 참가 신청 · 신청 현황 →</a>' : ''}
+      ${String(event.event_date||'')>='2026-11-01'&&(event.application_enabled===true||adminMode) ? '<a href="/apply/?id='+Number(event.id)+'" style="display:block;margin:18px 0;padding:15px 19px;border-radius:15px;background:#eeeaff;color:#6653cb;font-weight:800;text-decoration:none">'+(event.application_enabled===true?'참가 신청 · 신청 현황':'참가 신청 관리')+' →</a>' : ''}
 
       <div class="detail-image">
 
@@ -4022,7 +4029,7 @@ document
 start();
 </script>
 
-<script src="/assets/vom-somoim.js?v=2"></script>
-<script src="/assets/vom-shell.js?v=19"></script>
+<script src="/assets/vom-somoim.js?v=3"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body>
 </html>

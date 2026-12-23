@@ -59,10 +59,10 @@ const SUPABASE_URL='https://aqfmhqultzpakfqwzulj.supabase.co';
 const SUPABASE_KEY='sb_publishable_PfwvwgO6402LfeqLPbUBgg_2bCwaX4R';
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const fixedFaq=[
-  ['참가 신청은 어디서 하나요?','연습모임을 제외한 참가 신청은 각 일정의 소모임 앱에서 진행합니다. 원하는 일정의 정모에서 참석 신청해 주세요. 참가 인원·마감·참가비·준비 사항은 해당 정모 공지를 기준으로 확인하면 됩니다. 연습모임은 소모임 앱에 별도로 올라가지 않으며 운영진 문의로 개설합니다.'],
+  ['참가 신청은 어디서 하나요?','캘린더에서 신청 가능한 일정을 선택하고 참가 신청 버튼을 눌러 주세요. 11월 이전 일정은 해당 소모임 모집글에서 신청해요. 연습모임은 운영진에게 문의해 주세요.'],
   ['버스킹 MR과 촬영은 어떻게 준비하나요?','버스킹은 현장·곡·가창자마다 음량 조건이 달라요. 개인 MR을 사용할 때는 반주가 충분히 들리도록 음량을 미리 점검해 주세요. 개인 영상은 현장 컨디션에 따라 퀄리티를 보장하기 어려워 본인이 직접 챙겨 주시면 좋습니다.'],
   ['셋리스트는 언제까지 작성하나요?','행사 공지의 마감일을 우선 확인해 주세요. 버스킹은 보통 공연 1주 전 참가를 마감하고, 셋리스트는 공연 5일 전까지 정리합니다.'],
-  ['개인 비밀번호를 잊었어요.','MY VOM에서 등록한 힌트를 먼저 확인해 보세요. 해결되지 않으면 운영진에게 연락하면 비밀번호를 0000으로 초기화해 드립니다.'],
+  ['개인 비밀번호를 잊었어요.','비밀번호가 기억나지 않으면 운영진에게 재설정을 요청해 주세요. 운영진이 발급한 개인 링크에서 새 비밀번호를 설정할 수 있어요.'],
   ['공개·비공개 문의는 어떻게 다른가요?','공개 문의는 다른 회원도 Q&A에서 열람할 수 있고, 비공개 문의는 작성자와 운영진만 확인할 수 있습니다. 개인적인 내용은 비공개로 남겨 주세요.']
 ];
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -76,6 +76,6 @@ function openConsultation(view){if(window.VOMConsultation){window.VOMConsultatio
 function openMenu(){const el=document.getElementById('menuOverlay');el.classList.add('open');el.setAttribute('aria-hidden','false')}function closeMenu(){const el=document.getElementById('menuOverlay');el.classList.remove('open');el.setAttribute('aria-hidden','true')}document.getElementById('menuOverlay').addEventListener('click',event=>{if(event.target===event.currentTarget)closeMenu()});
 renderFixedFaq();loadPublicQuestions();
 </script>
-<script src="/assets/vom-shell.js?v=19"></script>
+<script src="/assets/vom-shell.js?v=28"></script>
 </body>
 </html>
