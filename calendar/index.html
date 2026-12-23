@@ -2488,13 +2488,20 @@ button{
   color:#24283a;
   text-decoration:none;
 }
-.schedule-setlist-cta strong{display:block;font-size:11px}
-.schedule-setlist-cta small{display:block;margin-top:2px;color:#898da0;font-size:8px;font-weight:700}
+.schedule-setlist-cta strong{display:block;font-size:14px}
+.schedule-setlist-cta small{display:block;margin-top:3px;color:#555d75;font-size:12px;font-weight:700;line-height:1.55}
 .schedule-setlist-cta>span{font-size:20px;font-weight:900;color:#7561dc}
 .schedule-setlist-cta.create{border-style:dashed;background:#f8f6ff}
+.available-schedule-note{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;padding:14px 16px;border:1px solid #51497d;border-radius:16px;background:#242541;color:#f1efff}
+.available-schedule-note[hidden]{display:none!important}
+.available-schedule-note strong,.available-schedule-note small{display:block}
+.available-schedule-note small{margin-top:3px;color:#c4c7dd;font-size:13px;line-height:1.55}
+.available-schedule-note a{color:#d5cbff;font-size:13px;font-weight:800;white-space:nowrap}
+.calendar-retry{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #7161cb;border-radius:12px;background:#eeeafa;color:#5141a6;font-size:14px;font-weight:800;cursor:pointer}
+@media(max-width:600px){.available-schedule-note{align-items:flex-start;flex-direction:column}}
 @media(max-width:650px){
   .schedule-setlist-cta{padding:11px 12px}
-  .schedule-setlist-cta strong{font-size:10.5px}
+  .schedule-setlist-cta strong{font-size:14px}
 }
 
 
@@ -2600,6 +2607,10 @@ button{
   <details class="calendar-member-guide"><summary><span class="calendar-guide-icon">◫</span><span class="calendar-guide-summary"><small>VOM SCHEDULE GUIDE</small><strong>일정은 이렇게 확인해요</strong></span><span class="calendar-guide-arrow">⌄</span></summary><div class="calendar-guide-body"><div class="calendar-guide-progress"><i></i></div><div class="calendar-guide-steps"><div class="calendar-guide-step"><span>STEP 01</span><b>일정 카드 누르기</b><small>날짜·장소·상세 공지를 먼저 확인해요.</small></div><div class="calendar-guide-step"><span>STEP 02</span><b>참가 가능 여부 확인</b><small>신청 버튼이 보이는 일정만 홈페이지에서 접수할 수 있어요.</small></div><div class="calendar-guide-step"><span>STEP 03</span><b>상태 확인하기</b><small>신청·입금·확정 상태는 참가 신청 화면에서 확인해요.</small></div></div><p class="calendar-guide-note">신청 버튼이 없으면 아직 오픈 전이거나 운영진 안내 일정일 수 있어요.</p></div></details>
 
 
+  <div id="availableScheduleNote" class="available-schedule-note" hidden>
+    <div><strong>신청 가능한 일정</strong><small>참가 신청이 열려 있는 다가오는 일정만 보여요.</small></div>
+    <a href="/calendar/">전체 일정 보기 →</a>
+  </div>
   <section class="toolbar">
 
 
@@ -3374,6 +3385,7 @@ let currentFilter = calendarParams.get('type') === 'OTHER' ? 'OTHER' : 'ALL';
 let calendarView = 'LIST';
 
 const calendarScope = calendarParams.get('view') === 'available' ? 'AVAILABLE' : 'ALL';
+if(calendarScope==='AVAILABLE')document.getElementById('availableScheduleNote').hidden=false;
 const plannerEventCreateRequested = new URLSearchParams(location.search).get('create') === '1';
 let plannerEventCreateHandled = false;
 
@@ -3643,13 +3655,19 @@ async function loadEvents(){
       .getElementById('calendarContainer')
       .innerHTML =
         '<section class="month"><div class="empty">' +
-        '일정을 불러오지 못했습니다.<br>' +
-        escapeHtml(error.message || '잠시 후 다시 시도해주세요.') +
+          '일정을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.<br>' +
+          '<button type="button" class="calendar-retry" onclick="retryCalendarLoad(this)">다시 불러오기</button>' +
         '</div></section>';
 
   }finally{
     window.clearTimeout(timer);
   }
+}
+
+async function retryCalendarLoad(button){
+  if(button.disabled)return;
+  button.disabled=true;button.textContent='불러오는 중…';
+  await loadEvents();
 }
 
 
@@ -3910,10 +3928,7 @@ function isAvailableSchedule(item){
 
   const now = new Date();
 
-  const today =
-    calendarDateString(
-      now
-    );
+  const today = koreanCalendarToday();
 
   const opensAt =
     item.application_opens_at
@@ -3931,6 +3946,7 @@ function isAvailableSchedule(item){
     item.event_date > today &&
     item.application_enabled === true &&
     Number(item.application_capacity) >= 1 &&
+    now >= new Date('2026-10-19T11:00:00Z') &&
     (!opensAt || now >= opensAt) &&
     (!closesAt || now < closesAt)
   );
@@ -3952,10 +3968,8 @@ function getFilteredCalendarEvents(){
 
   if(calendarScope !== 'AVAILABLE') return filtered;
 
-  const today = calendarDateString(new Date());
   return filtered.filter(item =>
-    Boolean(item.event_date) &&
-    (item.event_date < today || isAvailableSchedule(item))
+    item && isAvailableSchedule(item)
   );
 }
 
@@ -4272,6 +4286,10 @@ function renderSelectedCalendarDate(){
 }
 
 
+function koreanCalendarToday(){
+  return new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+}
+
 function calendarDateString(date){
 
   return [
@@ -4312,7 +4330,7 @@ function renderCalendar(){
       <section class="month">
 
         <div class="empty">
-          등록된 일정이 없습니다.
+          ${calendarScope==='AVAILABLE'?'현재 신청 가능한 일정이 없어요. 전체 일정에서 다른 일정을 확인해 보세요.':'등록된 일정이 없습니다.'}
         </div>
 
       </section>
@@ -4322,7 +4340,7 @@ function renderCalendar(){
   }
 
 
-  const today = calendarDateString(new Date());
+  const today = koreanCalendarToday();
 
   const upcoming = filtered
     .filter(item => item.event_date && item.event_date >= today)
@@ -4392,8 +4410,8 @@ function renderCalendar(){
   container.innerHTML =
     renderEventReadinessAlert() +
     renderMonthlyOperationsGuide() +
-    renderScheduleGroup('다가오는 일정', upcoming, false) +
-    renderScheduleGroup('지난 일정', past, true);
+    renderScheduleGroup(calendarScope==='AVAILABLE'?'신청 가능한 일정':'다가오는 일정', upcoming, false) +
+    (calendarScope==='AVAILABLE'?'':renderScheduleGroup('지난 일정', past, true));
 }
 
 

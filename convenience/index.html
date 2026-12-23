@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/vom-member-context.js?v=4"></script>
+<script src="/assets/vom-member-context.js?v=5"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
 <style>
 *{box-sizing:border-box}
@@ -40,6 +40,9 @@ body{min-height:100vh;margin:0;background:#0a0f1f;color:#f1f3ff;font-family:"Not
 .vc-tool-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;color:#c5bcff;font-size:10px;font-weight:800}
 .vc-tool.is-coming .vc-tool-foot{color:#adb7cd}
 .vc-notice{margin:15px 2px 0;color:#8793ad;font-size:10px;line-height:1.65}
+.vc-access-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.vc-access-actions .vc-button{margin:0;min-height:44px;font-size:13px}
+.vc-button:focus-visible,.vc-tool:focus-visible,.vc-back:focus-visible{outline:3px solid #b3a6ff;outline-offset:3px}
 /* Keep tool cards visible and high contrast alongside the shared dark theme. */
 html[data-vom-theme="dark"] body #convenienceApp:not([hidden]) .vc-panel{min-height:180px;border-color:#364264!important;background:rgba(19,28,51,.96)!important;color:#f1f3ff!important}
 html[data-vom-theme="dark"] body .vc-panel :is(h1,h2,h3,h4,strong,b,label){color:#f0f2ff!important}
@@ -63,10 +66,12 @@ html[data-vom-theme="dark"] body .vc-panel :is(p,small,span,.copy,.desc){color:#
 <main class="vc-page">
   <section id="convenienceAccess" class="vc-panel vc-access">
     <h2 id="convenienceAccessTitle">VOM 회원 전용 기능입니다.</h2>
-    <p id="convenienceAccessMessage">회원 권한을 확인하고 있어요. 잠시만 기다려 주세요.</p>
-    <a id="convenienceLogin" class="vc-button" href="/me/?next=%2Fconvenience%2F">MY VOM 로그인</a>
-    <a class="vc-button secondary" href="/ot-room/">회원가입</a>
-    <button id="convenienceRetry" class="vc-button secondary" type="button">다시 확인</button>
+    <p id="convenienceAccessMessage" role="status" aria-live="polite">회원 권한을 확인하고 있어요. 잠시만 기다려 주세요.</p>
+    <div class="vc-access-actions">
+      <a id="convenienceLogin" class="vc-button" href="/me/?next=%2Fconvenience%2F">MY VOM 로그인</a>
+      <a id="convenienceSignup" class="vc-button secondary" href="/ot-room/">회원가입</a>
+      <button id="convenienceRetry" class="vc-button secondary" type="button" hidden>다시 확인</button>
+    </div>
   </section>
   <section id="convenienceApp" hidden>
     <div class="vc-head"><div><div class="vc-eyebrow">MEMBER TOOLS</div><h1>편의 기능</h1><p>VOM 회원이 자주 쓰는 도구를 모았어요. 필요한 기능을 선택해 주세요.</p></div><a class="vc-back" href="/me/">MY VOM</a></div>
@@ -100,21 +105,38 @@ html[data-vom-theme="dark"] body .vc-panel :is(p,small,span,.copy,.desc){color:#
   const app=document.getElementById('convenienceApp');
   const accessTitle=document.getElementById('convenienceAccessTitle');
   const retryButton=document.getElementById('convenienceRetry');
+  const loginLink=document.getElementById('convenienceLogin');
+  const signupLink=document.getElementById('convenienceSignup');
   let accessRequest=0;
   async function refreshAccess(){
     const request=++accessRequest;
     app.hidden=true;
     accessPanel.hidden=false;
+    accessTitle.textContent='회원 권한을 확인하고 있어요.';
     accessMessage.textContent='회원 권한을 확인하고 있어요.';
+    loginLink.hidden=true;signupLink.hidden=true;retryButton.hidden=true;
     try{
       const access=await window.vomGetMemberAccess();
       if(request!==accessRequest)return;
       if(access?.approved===true||access?.isAdmin===true){accessPanel.hidden=true;app.hidden=false;return;}
-      accessTitle.textContent='승인된 VOM 회원 전용 기능입니다.';
-      accessMessage.textContent='회원가입 신청서 제출만으로는 권한이 생기지 않습니다. 운영진 심사에서 승인된 회원 또는 관리자 계정으로 로그인해 주세요.';
+      if(access?.unavailable){
+        accessTitle.textContent='회원 정보를 불러오지 못했어요.';
+        accessMessage.textContent='잠시 후 다시 확인해 주세요. 로그인을 다시 할 수도 있어요.';
+        retryButton.hidden=false;loginLink.hidden=false;
+      }else if(access?.state==='PENDING'){
+        accessTitle.textContent='가입 심사 중이에요.';
+        accessMessage.textContent='운영진의 가입 승인 후 편의 기능을 사용할 수 있어요.';
+        loginLink.hidden=false;retryButton.hidden=false;
+      }else{
+        accessTitle.textContent=access?.sessionExpired?'다시 로그인해 주세요.':'승인된 VOM 회원 전용 기능입니다.';
+        accessMessage.textContent=access?.sessionExpired?'로그인 시간이 만료됐어요. MY VOM에서 다시 로그인해 주세요.':'운영진이 가입을 승인한 활동 회원은 MY VOM에 로그인해 이용할 수 있어요.';
+        loginLink.hidden=false;signupLink.hidden=Boolean(access?.sessionExpired);retryButton.hidden=false;
+      }
     }catch(_){
       if(request!==accessRequest)return;
+      accessTitle.textContent='회원 정보를 불러오지 못했어요.';
       accessMessage.textContent='회원 권한을 확인하지 못했습니다. 다시 열거나 MY VOM에서 로그인 상태를 확인해 주세요.';
+      retryButton.hidden=false;loginLink.hidden=false;
     }
   }
   retryButton?.addEventListener('click',refreshAccess);

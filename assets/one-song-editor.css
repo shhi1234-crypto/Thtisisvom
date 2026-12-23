@@ -279,3 +279,4 @@ html[data-vom-theme="dark"] .os-overlap-editor input[type=color]{border-color:#3
   .os-register-marker small{font-size:5.5pt}
   .os-line-display-settings{display:none!important}
 }
+.os-access [hidden],#editorApp[hidden],#accessDenied[hidden]{display:none!important}

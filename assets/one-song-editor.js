@@ -22,6 +22,9 @@
   let projects = [];
   let currentProject = null;
   let isDirty = false;
+  let accessCheckVersion=0;
+  let projectLoad=null;
+  let projectOwnerId='';
   let inlineEditBefore = null;
   let activeLineId = null;
   let selectedRange = null;
@@ -776,10 +779,7 @@
   async function fetchProjects() {
     const {data,error} = await db.from(TABLE).select('id,round_number,song_title,data,updated_at').order('round_number',{ascending:true}).order('song_title',{ascending:true});
     if (error) throw error;
-    projects = data || [];
-    updateProjectSelect();
-    if (projects.length) await openProject(projects[0].id);
-    else createProject();
+    return data || [];
   }
   async function saveProject() {
     if (!currentProject) return;
@@ -966,28 +966,70 @@
     event.clipboardData?.setData('text/plain',text);
   }
   async function checkAccess() {
-    const {data,error} = await db.auth.getSession();
+    const version=++accessCheckVersion;
+    const loginLink=document.getElementById('editorLoginLink');
+    const retry=document.getElementById('editorAccessRetry');
+    loginLink.hidden=true;retry.hidden=true;
+    let data,error;
+    try{({data,error}=await db.auth.getSession());}
+    catch(_){
+      if(version===accessCheckVersion){
+        accessMessage('회원 정보를 불러오지 못했어요.','잠시 후 다시 확인해 주세요.');
+        retry.hidden=false;
+      }
+      return;
+    }
+    if(version!==accessCheckVersion)return;
     const session = data?.session;
-    if (error || !session) {
+    if(error){
+      accessMessage('회원 정보를 불러오지 못했어요.','잠시 후 다시 확인해 주세요.');
+      retry.hidden=false;return;
+    }
+    if (!session) {
+      projects=[];currentProject=null;projectOwnerId='';projectLoad=null;isDirty=false;undoStack=[];redoStack=[];
+      ui.lyricsList.replaceChildren();ui.participantList.replaceChildren();
       accessMessage('VOM 회원 전용 기능입니다.','MY VOM에서 로그인한 활동 회원만 파트 마법사를 사용할 수 있습니다.');
+      loginLink.hidden=false;
       return;
     }
     const access = await window.vomGetMemberAccess?.();
+    if(version!==accessCheckVersion)return;
+    if(access?.unavailable||!access){
+      accessMessage('회원 정보를 불러오지 못했어요.','잠시 후 다시 확인해 주세요. 편집한 내용이 있다면 페이지를 닫지 마세요.');
+      retry.hidden=false;return;
+    }
     if (!access?.approved) {
       accessMessage('회원 확인이 필요합니다.','가입 승인된 활동 회원만 사용할 수 있습니다. 회원 상태를 확인하려면 MY VOM을 열어 주세요.');
+      loginLink.hidden=false;retry.hidden=access?.sessionExpired!==true;
       return;
     }
     ui.accessDenied.hidden = true;
+    if(projectOwnerId!==session.user.id){
+      projects=[];currentProject=null;projectLoad=null;isDirty=false;undoStack=[];redoStack=[];
+      selectedRange=null;selectedPerformerIds=[];projectOwnerId=session.user.id;
+    }
+    if(currentProject){ui.editorApp.hidden=false;return;}
     setSaveStatus('프로젝트 불러오는 중…');
     try {
-      await fetchProjects();
+      if(!projectLoad){
+        const pending=fetchProjects().finally(()=>{if(projectLoad===pending)projectLoad=null;});
+        projectLoad=pending;
+      }
+      const rows=await projectLoad;
+      if(version!==accessCheckVersion)return;
+      projects=rows;updateProjectSelect();
+      if(projects.length)await openProject(projects[0].id);else createProject();
       ui.editorApp.hidden = false;
     } catch (error) {
-      accessMessage('프로젝트를 불러오지 못했습니다.',error?.message || '저장 테이블과 접근 권한을 확인해 주세요.');
-      ui.accessTitle.textContent = '저장 공간을 확인해 주세요.';
-      ui.accessMessage.textContent = '원쏭 프로젝트 저장용 테이블을 아직 사용할 수 없습니다. 배포 전에 Supabase 마이그레이션 적용이 필요합니다.';
+      if(version!==accessCheckVersion)return;
+      accessMessage('프로젝트를 불러오지 못했어요.','잠시 후 다시 불러와 주세요. 계속되면 운영진에게 알려 주세요.');
+      retry.hidden=false;
     }
   }
+  document.getElementById('editorAccessRetry').addEventListener('click',checkAccess);
+  window.addEventListener('beforeunload',event=>{
+    if(isDirty){event.preventDefault();event.returnValue='';}
+  });
 
   ui.projectSelect.addEventListener('change',event=>{
     if (event.target.value === '__new__') createProject();

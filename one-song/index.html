@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/vom-member-context.js?v=4"></script>
+<script src="/assets/vom-member-context.js?v=5"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
-<link rel="stylesheet" href="/assets/one-song-editor.css?v=3">
+<link rel="stylesheet" href="/assets/one-song-editor.css?v=4">
 </head>
 <body>
 <div class="aurora"></div>
@@ -31,7 +31,8 @@
   <section id="accessDenied" class="os-panel os-access" hidden>
     <h2 id="accessTitle">VOM 회원 전용 기능입니다.</h2>
     <p id="accessMessage">가입 승인된 VOM 회원으로 로그인하면 파트 마법사를 사용할 수 있습니다.</p>
-    <a class="os-button os-button-primary" href="/me/?next=%2Fone-song%2F">MY VOM 로그인</a>
+    <a id="editorLoginLink" class="os-button os-button-primary" href="/me/?next=%2Fone-song%2F">MY VOM 로그인</a>
+    <button id="editorAccessRetry" class="os-button" type="button" hidden>다시 불러오기</button>
   </section>
 
   <div id="editorApp" hidden>
@@ -81,7 +82,7 @@
   <a href="/"><span class="nav-icon">⌂</span>HOME</a><a href="/calendar/"><span class="nav-icon">◫</span>CALENDAR</a><a href="/members/"><span class="nav-icon">♙</span>MEMBERS</a><a href="/me/"><span class="nav-icon">♡</span>MY VOM</a><button type="button" aria-label="전체 메뉴 열기"><span class="nav-icon">☰</span>MENU</button>
 </nav>
 <div id="toast" class="os-toast" role="status" aria-live="polite"></div>
-<script src="/assets/one-song-editor.js?v=4"></script>
+<script src="/assets/one-song-editor.js?v=5"></script>
 <script src="/assets/vom-shell.js?v=17"></script>
 </body>
 </html>

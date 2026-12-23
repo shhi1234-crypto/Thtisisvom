@@ -137,7 +137,7 @@
   <p class="eyebrow">PERSONAL SPACE</p>
   <h1 class="title">MY VOM</h1>
   <p class="lead">내 프로필, 일정, 셋리스트와 문의를 한곳에서 관리해요.</p>
-  <div id="app"></div>
+  <div id="app"><section class="card login-main" role="status"><h2>MY VOM을 불러오고 있어요.</h2><p class="card-intro">로그인 상태와 개인 정보를 확인합니다.</p><button class="primary" id="workspaceReload" type="button" hidden style="display:none" onclick="location.reload()">다시 불러오기</button></section></div>
 </main>
 <div id="menuOverlay" class="overlay" aria-hidden="true"><div class="menu-card">
   <div class="menu-top"><h3>VOM Menu</h3><button class="close" onclick="closeMenu()" aria-label="메뉴 닫기">✕</button></div>
@@ -151,7 +151,7 @@ const SUPABASE_KEY='sb_publishable_PfwvwgO6402LfeqLPbUBgg_2bCwaX4R';
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
 
-let members=[],session=null,myMember=null,isAdministrator=false,accountSetting=null,messagePreferences=null,mySongs=[],myEventApplications=[],editingMySongId=null,setlistEditorOpen=false,myCoupons=[],shopProducts=[],myPointTotal=null,couponCenterError='';
+let members=[],session=null,myMember=null,isAdministrator=false,accountSetting=null,messagePreferences=null,mySongs=[],myEventApplications=[],myEventApplicationsError='',editingMySongId=null,setlistEditorOpen=false,myCoupons=[],shopProducts=[],myPointTotal=null,couponCenterError='';
 
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cleanDisplayText(value){return String(value??'').trim().replace(/\s+/g,' ')}
@@ -167,7 +167,7 @@ function memberName(id){const m=members.find(x=>String(x.id)===String(id));retur
 async function invokeAccount(body){const {data,error}=await db.functions.invoke('member-account',{body});if(error){let message=error.message||'요청을 처리하지 못했습니다.';try{const text=await error.context?.text?.();const parsed=JSON.parse(text);message=parsed.error||message}catch(_){ }throw new Error(message)}if(data?.error)throw new Error(data.error);return data}
 async function loadMembers(){const {data,error}=await db.from('members_public').select('id,name,nickname,region,role,profile_image_url,favorite_singers,job,join_order').order('join_order',{ascending:true});if(error)throw error;members=data||[]}
 async function loadSession(){
- const {data}=await db.auth.getSession();session=data.session||null;myMember=null;isAdministrator=false;accountSetting=null;messagePreferences=null;mySongs=[];myEventApplications=[];editingMySongId=null;myCoupons=[];shopProducts=[];myPointTotal=null;couponCenterError='';if(!session)return;
+ const {data}=await db.auth.getSession();session=data.session||null;myMember=null;isAdministrator=false;accountSetting=null;messagePreferences=null;mySongs=[];myEventApplications=[];myEventApplicationsError='';editingMySongId=null;myCoupons=[];shopProducts=[];myPointTotal=null;couponCenterError='';if(!session)return;
  let context;
  try{
    context=await requestAccess({action:'context'},session.access_token);
@@ -205,16 +205,21 @@ async function loadMySongs(){
 
 
 async function loadMyEventApplications(){
-  myEventApplications=[];
+  myEventApplications=[];myEventApplicationsError='';
   if(!myMember?.id)return;
-  const {data,error}=await db.functions.invoke('event-application',{body:{action:'my_applications'}});
-  if(error){let message=error.message||'참가 신청 내역을 불러오지 못했습니다.';try{const raw=await error.context?.text?.();const parsed=JSON.parse(raw);message=parsed.error||message}catch(_){}throw new Error(message)}
-  if(data?.error)throw new Error(data.error);
-  myEventApplications=data?.applications||[];
+  try{
+    const {data,error}=await db.functions.invoke('event-application',{body:{action:'my_applications'},signal:globalThis.AbortSignal?.timeout?.(15000)});
+    if(error){let message=error.message||'참가 신청 내역을 불러오지 못했습니다.';try{const raw=await error.context?.text?.();const parsed=JSON.parse(raw);message=parsed.error||message}catch(_){}throw new Error(message)}
+    if(data?.error)throw new Error(data.error);
+    myEventApplications=data?.applications||[];
+  }catch(error){
+    myEventApplicationsError='참가 신청 내역을 불러오지 못했어요. 잠시 후 다시 불러와 주세요.';
+    throw error;
+  }
 }
 
 function eventApplicationMarkup(){
-  const rows=myEventApplications.length?myEventApplications.map(item=>{
+  const rows=myEventApplicationsError?'<div class="coupon-empty" role="status">'+esc(myEventApplicationsError)+'<br><button class="secondary" type="button" onclick="retryMyEventApplications(this)">다시 불러오기</button></div>':myEventApplications.length?myEventApplications.map(item=>{
     const event=item.event||{},status=item.status==='CONFIRMED'?'참가 확정':item.status==='CANCELLED'?'신청 취소':'확정 대기';
     const payment=item.final_amount_won==null?'금액 확인 중':item.payment_status==='PAYMENT_REVIEW'?'입금 확인 필요':item.payment_status==='PAID'?'입금 확인':item.payment_status==='REFUND_PENDING'?'환불 대기':item.payment_status==='REFUNDED'?'환불 완료':Number(item.final_amount_won)===0?'0원 · 입금 없음':'미입금';
     const date=event.event_date?String(event.event_date).replaceAll('-','.'):'';
@@ -222,8 +227,24 @@ function eventApplicationMarkup(){
     const refundRule=({BEFORE_HEADCOUNT_FIX:'참석 확정~인원 픽스 전',HEADCOUNT_FIX_TO_4_DAYS:'인원 픽스 후~행사 4일 전','3_DAYS_TO_PREVIOUS_DAY':'행사 3일 전~전날',EVENT_DAY:'행사 당일'})[item.refund_rule_code]||'환불 규정';
     const refund=item.refund_rate_percent==null?'':'<div class="my-event-money"><span>환불 구간</span><b>'+esc(refundRule)+'</b><span>환불률</span><b>'+Number(item.refund_rate_percent)+'%</b><span>환불 예정액</span><b>'+wonDisplay(item.refund_amount_won)+'</b><span>차감액</span><b>'+wonDisplay(item.refund_deduction_won)+'</b></div><em>'+esc(payment)+' · 취소 신청 '+esc(item.cancelled_at?new Date(item.cancelled_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}):"")+'</em>';
     return '<article class="my-event-application"><div class="my-event-application-title"><strong>'+esc(event.title||'VOM 일정')+'</strong><span>'+esc(status)+'</span></div><small>'+esc(date)+(event.start_time?' · '+esc(String(event.start_time).slice(0,5)):'')+(event.location?' · '+esc(event.location):'')+'</small><div class="my-event-money"><span>기본 참가비</span><b>'+wonDisplay(item.base_fee_won)+'</b><span>적용 쿠폰</span><b>'+esc(coupons||'없음')+'</b><span>쿠폰 할인</span><b>− '+wonDisplay(item.discount_amount_won)+'</b><span>최종 입금액</span><b>'+wonDisplay(item.final_amount_won)+'</b><span>실제 입금액</span><b>'+(item.actual_paid_won==null?(item.payment_status==='PAID'?'기록 없음':'미입금'):wonDisplay(item.actual_paid_won))+'</b><span>입금 상태</span><b>'+esc(payment)+'</b></div>'+refund+(item.priority_participant?'<em>우선 참가권 적용</em>':'')+'<a href="/apply/?id='+Number(item.event_id)+'">신청 내역 열기 →</a></article>';
-  }).join(''):'<div class="coupon-empty">아직 참가 신청 내역이 없어요.<br>CALENDAR에서 신청할 수 있는 일정을 확인해 보세요.</div>';
-  return '<details class="dashboard-detail my-event-applications"><summary><div><b>내 참가 신청</b><small>참가비·쿠폰·입금·확정 상태</small></div><i>⌄</i></summary><div class="my-event-application-list">'+rows+'</div></details>';
+  }).join(''):'<div class="coupon-empty">아직 참가 신청 내역이 없어요.<br><a href="/calendar/?view=available">신청 가능한 일정 보기 →</a></div>';
+  return '<details id="myApplicationsPanel" class="dashboard-detail my-event-applications"><summary><div><b>내 참가 신청</b><small>'+esc(myEventApplicationsError?'신청 내역 다시 확인':myEventApplications.length+'건 · 참가비·입금·확정 상태')+'</small></div><i>⌄</i></summary><div class="my-event-application-list">'+rows+'</div></details>';
+}
+
+function openMyApplications(){
+  const panel=document.getElementById('myApplicationsPanel');if(!panel)return;
+  panel.open=true;panel.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  panel.querySelector('summary')?.focus({preventScroll:true});
+}
+async function retryMyEventApplications(button){
+  const list=button.closest('.my-event-application-list');if(!list||button.disabled)return;
+  button.disabled=true;button.textContent='불러오는 중…';
+  try{await loadMyEventApplications()}catch(_){}
+  if(list.isConnected){
+    const template=document.createElement('template');template.innerHTML=eventApplicationMarkup();
+    const updated=template.content.querySelector('.my-event-application-list');
+    if(updated)list.replaceWith(updated);
+  }
 }
 
 
@@ -317,6 +338,11 @@ function renderAdminDashboard(){
  app.innerHTML='<section class="card login-main"><h2>관리자로 로그인되어 있어요.</h2><p class="card-intro">필요한 운영 메뉴를 선택해 주세요.</p><div class="quick-links"><a class="quick-link" href="/admin-settings/"><div><b>운영 자료</b><small>운영 자료 · 이미지 보관함 · 알림 관리</small></div><span>→</span></a><a class="quick-link" href="/ot-admin/"><div><b>가입 관리</b><small>가입 신청 확인 · 사진과 라이브 자료 검토</small></div><span>→</span></a><a class="quick-link" href="/members/"><div><b>회원 관리</b><small>회원 정보 · 개인 계정 관리</small></div><span>→</span></a><a class="quick-link" href="/calendar/?create=1&type=OTHER"><div><b>개인 벙 등록</b><small>운영진이 확인한 벙을 일정과 참가 신청으로 등록</small></div><span>→</span></a><a class="quick-link" href="/convenience/"><div><b>편의 기능</b><small>파트 마법사 등 회원용 도구</small></div><span>→</span></a></div><button class="logout-button" onclick="logout()">로그아웃</button></section>';
 }
 
+function memberReturnPath(){
+ const next=new URLSearchParams(location.search).get('next');
+ if(!next||/[\\\x00-\x1f\x7f]/.test(next)||!/^\/(members|calendar|schedule|live|busking|apply|convenience|one-song|attendance)(\/|$)/.test(next))return '';
+ return next;
+}
 function renderWelcome(){
  app.innerHTML=`<section class="card login-main"><div class="login-heading"><h2>개인 로그인 <span class="en">MY VOM</span></h2><p class="card-intro">멤버스에 등록된 본인 이름을 직접 입력하고, 숫자 4자리 비밀번호를 입력해 주세요.</p></div>
  <form id="memberLoginForm" name="login" method="post" action="/me/" autocomplete="on" onsubmit="event.preventDefault();loginAccount()"><div class="login-fields">
@@ -324,6 +350,10 @@ function renderWelcome(){
  <div class="field"><label for="loginPassword">개인 비밀번호 (숫자 4자리)</label><input id="loginPassword" name="password" type="password" inputmode="numeric" autocomplete="current-password" maxlength="64" placeholder="본인이 정한 숫자 4자리" required></div></div><p id="loginMessage" class="login-message" role="alert" hidden></p><button id="loginButton" class="primary" type="submit">로그인</button></form>
  <p class="account-note">최초 비밀번호 설정이나 비밀번호 재설정은 운영진이 발급한 개인 링크에서 진행해 주세요.</p><div class="signup-guide"><div><strong>처음 오셨나요?</strong><p>사진과 라이브 파일을 제출하고 VOM에 함께해요.</p></div><a class="login-signup" href="/ot-room/">회원가입하기 <span>→</span></a></div>
  <p class="account-note">이미 신청하셨나요? <a href="/ot-room/?result=1">가입 결과 확인하기 · 로그인 없이 확인</a></p>${appInstallGuideMarkup()}<details class="admin-login-panel"><summary>관리자 로그인 <span>⌄</span></summary><form id="adminLoginForm" method="post" action="/me/" autocomplete="on" onsubmit="event.preventDefault();loginAdministrator()"><div class="field"><label for="adminEmail">관리자 이메일</label><input id="adminEmail" name="username" type="email" autocomplete="username" required></div><div class="field"><label for="adminPassword">관리자 비밀번호</label><input id="adminPassword" name="password" type="password" autocomplete="current-password" required></div><p id="adminLoginNotice" class="login-message" role="alert" hidden></p><button id="adminLoginSubmit" class="primary" type="submit">관리자 로그인</button></form></details></section>`;
+ if(memberReturnPath()){
+  const note=document.createElement('p');note.className='account-note';note.textContent='로그인하면 방금 열었던 화면으로 돌아가요.';
+  document.getElementById('memberLoginForm').before(note);
+ }
 }
 function loginNotice(message){const el=document.getElementById('loginMessage');if(el){el.textContent=message;el.hidden=!message;}}
 async function requestAccess(body,token){
@@ -415,12 +445,12 @@ function renderDashboard(){
     '<section class="card my-space-card member-command-center">'+
       '<div class="member-command-head"><div class="member-command-copy"><h2>반가워요, '+name+'님 <span class="en">MY VOM</span></h2><p class="card-intro">지금 필요한 일정과 벙 신청부터 빠르게 이어가세요.</p></div><div class="member-chip"><i class="member-dot"></i>'+name+region+'</div></div>'+contactPrompt+
       '<div class="member-action-grid">'+
-        '<a class="quick-link" href="/calendar/"><div><b>내 일정</b><small>VOM 모임과 행사 일정을 확인해요.</small></div><span>→</span></a>'+
+        '<button type="button" class="quick-link quick-link-button" onclick="openMyApplications()"><div><b>내 참가 신청</b><small>신청·입금·확정 상태를 확인해요.</small></div><span>→</span></button>'+
         '<a class="quick-link" href="/calendar/?view=available"><div><b>참가 가능한 일정</b><small>현재 신청할 수 있는 공개 일정을 봐요.</small></div><span>→</span></a>'+
         '<button type="button" class="quick-link quick-link-button" onclick="openHangoutRequest()"><div><b>벙 개설 신청</b><small>양식을 복사해 운영진에게 바로 보내요.</small></div><span>→</span></button>'+
       '</div>'+
-      couponAndShopMarkup()+
       eventApplicationMarkup()+
+      couponAndShopMarkup()+
       '<details class="member-utility"><summary><div><b>편의 기능</b><small>파트 마법사 등 회원용 도구</small></div><i>⌄</i></summary><div class="member-utility-list">'+
         '<a class="quick-link" href="/convenience/"><div><b>편의 기능 열기</b><small>승인된 회원이 파트 마법사와 회원 도구를 사용할 수 있어요.</small></div><span>→</span></a>'+
       '</div></details>'+
@@ -682,8 +712,9 @@ async function loginAccount(){
   const data=await requestAccess({action:'login',login_name:name,password:document.getElementById('loginPassword').value});
   const result=await db.auth.setSession(data.session);if(result.error)throw result.error;
   if(data.state==='PENDING'){await db.auth.signOut({scope:'local'});throw new Error('가입 승인 안내를 받은 뒤 로그인해 주세요.');}
-  await loadSession();if(!myMember)throw new Error('로그인 계정과 회원 정보의 연결을 확인하지 못했습니다. 운영진에게 확인해 주세요.');const warning=await loadWorkspace();render();window.vomRefreshShell?.();if(warning)say(warning,true);
-  const next=new URLSearchParams(location.search).get('next');if(data.state==='APPROVED'&&next&&/^\/(members|calendar|schedule|live|busking|apply|convenience|one-song|attendance)(\/|$)/.test(next))location.replace(next);
+  await loadSession();if(!myMember)throw new Error('로그인 계정과 회원 정보의 연결을 확인하지 못했습니다. 운영진에게 확인해 주세요.');
+  const next=memberReturnPath();if(['APPROVED','PASSWORD_CHANGE_REQUIRED'].includes(data.state)&&next){location.replace(next);return;}
+  const warning=await loadWorkspace();render();window.vomRefreshShell?.();if(warning)say(warning,true);
  }catch(error){loginNotice(error.message);say(error.message,true);}finally{if(btn.isConnected){btn.disabled=false;btn.textContent='로그인';}}
 }
 async function saveProfile(){
@@ -708,11 +739,21 @@ async function saveProfile(){
   }
 }
 async function changePassword(){const password=document.getElementById('newPassword').value;const confirm=document.getElementById('newPasswordConfirm').value;const hint=document.getElementById('newHint').value.trim();if(!/^[0-9]{4}$/.test(password))return say('새 비밀번호는 숫자 4자리로 입력해 주세요.',true);if(password!==confirm)return say('새 비밀번호 확인이 일치하지 않습니다.',true);const {error}=await db.auth.updateUser({password:authPassword(password)});if(error)return say(error.message||'비밀번호를 바꾸지 못했습니다.',true);const {error:settingError}=await db.from('member_account_settings').update({password_hint:hint||null,must_change_password:false,password_changed_at:new Date().toISOString()}).eq('member_id',myMember.id);if(settingError)return say(settingError.message||'힌트를 저장하지 못했습니다.',true);accountSetting={...(accountSetting||{}),password_hint:hint,must_change_password:false};render();say('개인 비밀번호를 저장했어요.')}
-async function logout(){await db.auth.signOut();session=null;myMember=null;isAdministrator=false;accountSetting=null;messagePreferences=null;mySongs=[];editingMySongId=null;myCoupons=[];shopProducts=[];myPointTotal=null;couponCenterError='';render();window.vomRefreshShell?.();say('로그아웃했어요.')}
+async function logout(){await db.auth.signOut();session=null;myMember=null;isAdministrator=false;accountSetting=null;messagePreferences=null;mySongs=[];myEventApplications=[];myEventApplicationsError='';editingMySongId=null;myCoupons=[];shopProducts=[];myPointTotal=null;couponCenterError='';render();window.vomRefreshShell?.();say('로그아웃했어요.')}
 function openMenu(){const el=document.getElementById('menuOverlay');el.classList.add('open');el.setAttribute('aria-hidden','false')}
 function closeMenu(){const el=document.getElementById('menuOverlay');el.classList.remove('open');el.setAttribute('aria-hidden','true')}
 document.getElementById('menuOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
-(async()=>{try{await loadSession();if(isAdministrator)render();else if(myMember){const warning=await loadWorkspace();render();if(warning)say(warning,true);}else{render();}}catch(error){renderWelcome();loginNotice(error.message||'잠시 후 다시 시도해 주세요.');}})();
+(async()=>{
+ const slow=window.setTimeout(()=>{const button=document.getElementById('workspaceReload');if(button){button.hidden=false;button.style.display='';}},12000);
+ try{
+  await loadSession();
+  if(isAdministrator)render();
+  else if(myMember){const warning=await loadWorkspace();render();if(warning)say(warning,true);}
+  else render();
+ }catch(error){
+  app.innerHTML='<section class="card login-main" role="alert"><h2>회원 정보를 불러오지 못했어요.</h2><p class="card-intro">로그인 상태는 유지돼요. 잠시 후 다시 불러와 주세요.</p><button class="primary" type="button" onclick="location.reload()">다시 불러오기</button></section>';
+ }finally{window.clearTimeout(slow);}
+})();
 </script>
 <script src="/assets/vom-shell.js?v=26"></script>
 </body>

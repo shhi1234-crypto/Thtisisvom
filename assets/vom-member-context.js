@@ -4,6 +4,7 @@
   const url='https://aqfmhqultzpakfqwzulj.supabase.co';
   const key='sb_publishable_PfwvwgO6402LfeqLPbUBgg_2bCwaX4R';
   const guest={approved:false,isAdmin:false,member:null};
+  const unavailable={...guest,unavailable:true};
   let fallbackClient=null, inFlight=null, inFlightToken='';
 
   function authClient(){
@@ -55,7 +56,7 @@
   window.vomGetMemberAccess=async function(){
     observeAuthChanges();
     let token='';
-    try{token=await currentToken();}catch(_){return guest;}
+    try{token=await currentToken();}catch(_){return unavailable;}
     if(!token)return guest;
     if(inFlight&&inFlightToken===token)return inFlight;
 
@@ -64,17 +65,19 @@
       method:'POST',
       headers:{apikey:key,'Content-Type':'application/json',Authorization:'Bearer '+token},
       body:JSON.stringify({action:'context'}),
-      cache:'no-store',signal:AbortSignal.timeout(15000)
+      cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(15000)
     }).then(async response=>{
-      if(!response.ok)return guest;
+      if(response.status===401)return {...guest,sessionExpired:true};
+      if(!response.ok)return unavailable;
       const data=await response.json();
       const approved=['APPROVED','PASSWORD_CHANGE_REQUIRED'].includes(data.state);
       return {
         approved,
         isAdmin:approved&&data.is_admin===true,
+        state:data.state,
         member:approved?data.member:null
       };
-    }).catch(()=>guest);
+    }).catch(()=>unavailable);
     inFlight=request;
     try{return await request;}
     finally{if(inFlight===request)inFlight=null;}
