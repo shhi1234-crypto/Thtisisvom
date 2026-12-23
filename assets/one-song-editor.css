@@ -125,7 +125,7 @@ html[data-vom-theme="dark"] .os-back{border-color:#3a4668;background:#1b2745;col
   :root{color-scheme:light!important}
   html,body{min-height:0!important;background:#fff!important;color:#111!important}
   body{font-family:"Noto Sans KR",Arial,sans-serif!important}
-  .aurora,.os-header,nav.bottom,.os-eyebrow,.os-screen-description,.os-save-status,.os-project-panel,.os-participants-panel,.os-tool-panel,.os-lyrics-top button,.os-lyrics-panel>.os-help,.os-line-meta,.os-line-notes,.os-toast{display:none!important}
+  .aurora,.os-header,.os-page>.os-back,nav.bottom,.os-eyebrow,.os-screen-description,.os-save-status,.os-project-panel,.os-participants-panel,.os-tool-panel,.os-lyrics-top button,.os-lyrics-panel>.os-help,.os-line-meta,.os-line-notes,.os-toast{display:none!important}
   .os-page{width:100%;margin:0;padding:0}
   .os-title-row{display:block;margin:0 0 4mm}
   .os-title-row h1{display:none!important}
@@ -156,6 +156,8 @@ html[data-vom-theme="dark"] .os-back{border-color:#3a4668;background:#1b2745;col
 
 /* Comfortable editor sizing on desktop and phones. */
 @media screen{
+  .os-page,.os-page *{box-sizing:border-box}
+  .os-page>.os-back{margin-bottom:18px}
   .os-back{font-size:12px}
   .os-eyebrow,.os-kicker{font-size:11px}
   .os-save-status{font-size:12px}
@@ -193,6 +195,8 @@ html[data-vom-theme="dark"] .os-back{border-color:#3a4668;background:#1b2745;col
   .os-page{width:calc(100% - 28px)}
   .os-title-row{gap:10px}
   .os-panel{padding:18px}
+  .os-project-panel .os-panel-top{flex-wrap:wrap}
+  .os-project-panel .os-project-actions{width:100%}
   .os-project-actions{justify-content:flex-start}
   .os-project-actions .os-button{min-height:42px;padding:0 11px;font-size:12px}
   .os-participant-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}

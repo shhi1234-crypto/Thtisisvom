@@ -126,6 +126,13 @@
 </style>
   <script src="/assets/vom-member-context.js?v=4"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
+<style>
+@media(max-width:700px){
+  html[data-vom-theme="dark"] .login-main .quick-link b{font-size:14px!important;line-height:1.45}
+  html[data-vom-theme="dark"] .login-main .quick-link small{font-size:12px!important;line-height:1.55;color:#c0cbe2!important}
+  .login-main .quick-link{min-height:64px}
+}
+</style>
 </head>
 <body>
 <div class="aurora"></div>
@@ -755,7 +762,7 @@ document.getElementById('menuOverlay').addEventListener('click',e=>{if(e.target=
  }finally{window.clearTimeout(slow);}
 })();
 </script>
-<script src="/assets/vom-shell.js?v=28"></script>
+<script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>
 

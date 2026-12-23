@@ -15,16 +15,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/vom-member-context.js?v=5"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
-<link rel="stylesheet" href="/assets/one-song-editor.css?v=4">
+<link rel="stylesheet" href="/assets/one-song-editor.css?v=5">
 </head>
 <body>
 <div class="aurora"></div>
 <header class="vom-header os-header">
   <a href="/" class="vom-header-brand"><strong>VOM</strong><small>VOICE OF MELODY</small></a>
-  <div class="vom-header-actions"><a class="os-back" href="/convenience/">편의 기능으로 돌아가기 <span aria-hidden="true">→</span></a><button class="vom-shell-menu-trigger" type="button" aria-label="메뉴 열기">☰</button></div>
+  <div class="vom-header-actions"><button class="vom-shell-menu-trigger" type="button" aria-label="메뉴 열기">☰</button></div>
 </header>
 
 <main class="os-page">
+  <a class="os-back" href="/convenience/">← 편의 기능으로 돌아가기</a>
   <div class="os-eyebrow">ONE SONG PROJECT</div>
   <div class="os-title-row"><div><h1>파트 배분 편집기</h1><p class="os-print-title" id="projectPrintTitle"></p><p class="os-screen-description">가사 글자를 드래그해 파트를 지정하고, 저장한 뒤 다시 열어 이어서 편집하세요.</p></div><div id="saveStatus" class="os-save-status" role="status">불러오는 중</div></div>
 
@@ -83,6 +84,6 @@
 </nav>
 <div id="toast" class="os-toast" role="status" aria-live="polite"></div>
 <script src="/assets/one-song-editor.js?v=5"></script>
-<script src="/assets/vom-shell.js?v=28"></script>
+<script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>

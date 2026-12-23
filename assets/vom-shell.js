@@ -740,7 +740,7 @@
     if (/^\/(me|admin-settings|admin|operator-alert|site-log|ot-room|ot-admin)(\/|$)/.test(path)) return;
     const script = document.createElement('script');
     script.id = 'vom-consultation-script';
-    script.src = '/assets/vom-consultation.js?v=2';
+    script.src = '/assets/vom-consultation.js?v=3';
     script.async = false;
     document.body.appendChild(script);
   }
