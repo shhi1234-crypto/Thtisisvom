@@ -3104,6 +3104,53 @@ body.vom-home-dream{overflow-x:clip}
 @media(max-width:640px){.home-attendance-shortcut{width:100%;margin:10px 0 0;padding:11px 12px;gap:9px}.home-attendance-copy strong{font-size:13px}.home-attendance-action{min-height:39px;padding:0 11px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.home-attendance-action{transition:none}}
 </style>
+<style id="home-mobile-readability">
+@media(max-width:700px){
+  /* Keep all shortcuts on screen instead of relying on a hidden horizontal scroll. */
+  html[data-vom-theme="dark"] .quick{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;
+    overflow:visible!important;
+  }
+  html[data-vom-theme="dark"] .quick a{
+    min-width:0!important;
+    min-height:112px!important;
+    padding:16px!important;
+  }
+  html[data-vom-theme="dark"] .quick strong,
+  html[data-vom-theme="dark"] .quick small{max-width:100%;overflow-wrap:anywhere}
+  html[data-vom-theme="dark"] .quick small{font-size:11px!important;line-height:1.4}
+  html[data-vom-theme="dark"] .ranking-grid .rank-head{
+    min-height:0!important;
+    margin-bottom:18px!important;
+    padding-right:60px;
+  }
+  html[data-vom-theme="dark"] .ranking-grid .rank-head::after{
+    display:block;
+    margin:10px 0 0;
+    color:#d9d1ff;
+    font-size:12px;
+  }
+  html[data-vom-theme="dark"] .ranking-grid .rank-metric{
+    white-space:normal!important;
+    line-height:1.4!important;
+    font-size:12px!important;
+  }
+  html[data-vom-theme="dark"] .ranking-grid .rank-row .rank-detail{font-size:12px!important;line-height:1.4}
+  html[data-vom-theme="dark"] .ranking-grid .rank-row .rank-score small{font-size:11px!important}
+  html[data-vom-theme="dark"] .hero-copy{font-size:13px!important;line-height:1.7}
+  .home-entry-grid .home-channel-prompt-card small,
+  .home-entry-grid .home-support-prompt-card small{font-size:12px!important;line-height:1.5}
+  .home-attendance-action{min-height:44px!important;font-size:12px!important}
+}
+@media(max-width:360px){
+  .home-today{align-items:flex-start}
+  .home-total-visitors{gap:4px}
+  .home-total-visitors small{display:none}
+  .home-attendance-shortcut{flex-wrap:wrap}
+  .home-attendance-action{width:100%}
+}
+</style>
 </head>
 
 <body class="vom-home-dream">
