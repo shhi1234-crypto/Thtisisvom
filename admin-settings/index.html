@@ -120,6 +120,19 @@
 </style>
   <script src="/assets/vom-member-context.js?v=3"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
+<style>
+html[data-vom-theme="dark"] .admin-home-summary h2{color:#202943!important}
+html[data-vom-theme="dark"] .admin-home-summary p{color:#52617b!important;font-size:13px;line-height:1.6}
+html[data-vom-theme="dark"] .admin-home-archive summary small{color:#52617b!important;font-size:12px}
+html[data-vom-theme="dark"] .title-parent.is-clickable{color:#f1f3ff!important}
+.mobile-members-back{display:none}
+@media(max-width:640px){
+  .vom-header-actions>.back{display:none!important}
+  .mobile-members-back{display:inline-flex;align-items:center;min-height:40px;margin-bottom:12px;padding:0 12px;border:1px solid #46577e;border-radius:12px;color:#e2e6ff;text-decoration:none;font-size:12px;font-weight:700}
+  .admin-home-summary{align-items:flex-start;flex-wrap:wrap}
+  .title-sub.show{white-space:normal}
+}
+</style>
 </head>
 <body>
 <div class="aurora"></div>
@@ -129,6 +142,7 @@
 </header>
 
 <main class="page">
+  <a class="mobile-members-back" href="/members/">← 멤버스</a>
   <div class="eyebrow">ADMIN SETTINGS</div>
   <div class="title-row"><h1><button id="materialsTitleHome" class="title-parent" type="button" onclick="setFilter('HOME')" aria-label="운영 자료 홈으로 돌아가기">운영 자료</button><span id="materialsTitleDivider" class="title-divider">·</span><span id="materialsTitleSub" class="title-sub"></span></h1></div>
   <p class="sub">오늘 필요한 일정 운영과 새 문의부터 확인하고, 자료는 분류별로 꺼내 쓰세요.</p>
