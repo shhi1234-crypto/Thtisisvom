@@ -170,6 +170,21 @@ body.modal-lock{overflow:hidden;overscroll-behavior:none;touch-action:none}.over
 </style>
   <script src="/assets/vom-member-context.js?v=3"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=18">
+<style>
+@media(max-width:760px){
+ .detail h1{font-size:44px;line-height:1.05;word-break:keep-all;overflow-wrap:anywhere}
+ .setlist-tab{font-size:13px;min-height:44px}
+ .song-line .song-name,.order-song strong,.order-member{font-size:13px;line-height:1.45}
+ .order-song strong{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+ .order-item{grid-template-columns:18px 28px minmax(65px,.8fr) minmax(0,1.2fr) auto;gap:6px;padding:9px 6px}
+ .performer-chip{font-size:11px;white-space:normal}
+ .time-block-head.compact{flex-wrap:wrap;gap:8px}
+ .time-block-label{white-space:normal;flex-wrap:wrap}
+ .time-block-label strong{font-size:12px}.time-block-label span{font-size:11px}
+ .time-block-head.compact .block-time-controls button{width:36px;height:36px}
+ .time-block-head.compact .block-time-controls b{font-size:11px}
+}
+</style>
 </head>
 <body>
 <div class="aurora"></div>
@@ -2150,6 +2165,7 @@ start().catch(err=>{
   </div>
 </div>
 
+<script src="/assets/vom-share.js?v=1"></script>
 <script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>

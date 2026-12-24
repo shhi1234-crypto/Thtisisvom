@@ -821,12 +821,13 @@ function summary(){
 }
 function birthdayNow(){
   const box=document.getElementById('birthdayNow');if(!box)return;
-  const now=new Date(),mon=now.getMonth()+1,day=now.getDate();
+  const dateParts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date());
+  const mon=Number(dateParts.find(part=>part.type==='month').value),day=Number(dateParts.find(part=>part.type==='day').value);
   const list=members.map(m=>({m,b:memberBirthday(m)})).filter(x=>x.b&&x.b.month===mon).sort((a,b)=>a.b.day-b.b.day);
   const today=list.filter(x=>x.b.day===day);
   if(today.length){
     box.classList.add('today');
-    box.innerHTML=`<strong>🎉 오늘 생일!</strong>${today.map(x=>`<span class="birthday-person">${esc(x.m.name)}님</span>`).join('')}<span>생일 축하해요 :)</span>`;
+    box.innerHTML=`<strong>🎉 오늘 생일!</strong>${today.map(x=>`<span class="birthday-person">${esc(x.m.name)}님</span>`).join('')}<span>생일 축하해요 :)</span><button class="birthday-share" type="button" onclick="vomShare('birthday-today',false)">↗ 생일 소식 공유</button><button class="birthday-share" type="button" onclick="vomShare('birthday-today',true)">문구 복사</button><span id="birthdayShareStatus" role="status" aria-live="polite"></span>`;
     return;
   }
   box.classList.remove('today');
@@ -834,7 +835,7 @@ function birthdayNow(){
     box.innerHTML=`<strong>🎂 ${mon}월의 생일</strong><span>이번 달 생일자는 없어요 ㅠㅠ</span>`;
     return;
   }
-  box.innerHTML=`<strong>🎂 ${mon}월의 생일</strong>${list.map(x=>`<span class="birthday-person">${esc(x.m.name)} · ${x.b.day}일</span>`).join('')}`;
+  box.innerHTML=`<strong>🎂 ${mon}월의 생일</strong>${list.map(x=>`<span class="birthday-person">${esc(x.m.name)} · ${x.b.day}일</span>`).join('')}<button class="birthday-share" type="button" onclick="vomShare('birthday-month',false)">↗ 생일 소식 공유</button><button class="birthday-share" type="button" onclick="vomShare('birthday-month',true)">문구 복사</button><span id="birthdayShareStatus" role="status" aria-live="polite"></span>`;
 }
 
 function table(){
@@ -1293,6 +1294,7 @@ async function adminLogin(){
 async function adminLogout(){await db.auth.signOut();setAdmin(false);closeMenu()}
 function openMenu(){menuOverlay.classList.add('open')}function closeMenu(){menuOverlay.classList.remove('open')}menuOverlay.addEventListener('click',e=>{if(e.target===menuOverlay)closeMenu()});staffRoleOverlay.addEventListener('click',e=>{if(e.target===staffRoleOverlay)closeStaffRoles()});memberOverlay.addEventListener('click',e=>{if(e.target===memberOverlay)closeEditor()});memberSongsOverlay.addEventListener('click',e=>{if(e.target===memberSongsOverlay)closeMemberSongs()});profileOverlay.addEventListener('click',e=>{if(e.target===profileOverlay)closeProfileEditor()});loginOverlay.addEventListener('click',e=>{if(e.target===loginOverlay)closeAdminLogin()});function esc(v){const d=document.createElement('div');d.textContent=String(v??'');return d.innerHTML}function attr(v){return String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}start();
 </script>
+<script src="/assets/vom-share.js?v=1"></script>
 <script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>
