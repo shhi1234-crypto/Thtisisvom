@@ -12,6 +12,10 @@
     .vom-share-dialog *{box-sizing:border-box}.vom-share-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.vom-share-kicker{display:block;margin-bottom:7px;color:#6b57d4;font-size:11px;font-weight:800;letter-spacing:.1em}.vom-share-dialog h2{margin:0;color:#222941;font-size:22px;line-height:1.35}.vom-share-x{flex:0 0 40px;width:40px;height:40px;border:1px solid #ded8ef;border-radius:12px;background:#fff;color:#424a62;font-size:20px;cursor:pointer}
     .vom-share-intro{margin:10px 0 18px;color:#59647b;font-size:14px;line-height:1.6}.vom-share-preview{padding:17px;border:1px solid #e3dcfb;border-radius:17px;background:linear-gradient(145deg,#f3efff,#f3faf9)}.vom-share-preview-label{margin:0 0 9px;color:#7462be;font-size:11px;font-weight:800}.vom-share-preview-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#202941;font-size:15px;font-weight:700;line-height:1.65}.vom-share-preview-url{display:block;margin-top:10px;color:#6252c7;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
     .vom-share-note{margin:13px 0 0;color:#657087;font-size:12px;line-height:1.6}.vom-share-actions{display:grid;gap:8px;margin-top:18px}.vom-share-actions button{min-height:48px;border:0;border-radius:13px;font:800 14px/1.4 Pretendard,Arial,sans-serif;cursor:pointer}.vom-share-native{background:#6c58d9;color:#fff}.vom-share-copy{background:#eae6fa;color:#5141a6}.vom-share-status{min-height:20px;margin:9px 0 0;color:#55439f;font-size:12px;line-height:1.5}
+    html[data-vom-theme="dark"] .vom-share-dialog h2,html[data-vom-theme="dark"] .vom-share-preview-text{color:#222941!important}
+    html[data-vom-theme="dark"] .vom-share-intro,html[data-vom-theme="dark"] .vom-share-note{color:#59647b!important}
+    html[data-vom-theme="dark"] .vom-share-preview-label{color:#6855b4!important}
+    html[data-vom-theme="dark"] .vom-share-status{color:#55439f!important}
     @media(max-width:640px){.vom-share-bar{padding:0 12px}.vom-share-button,.birthday-share{min-height:44px}.birthday-share{margin-left:0}.vom-share-dialog{padding:20px}.vom-share-dialog h2{font-size:20px}}
   `;
   document.head.appendChild(style);
