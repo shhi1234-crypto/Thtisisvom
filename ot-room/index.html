@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <title>회원가입 · VOM</title>
-  <link rel="icon" href="/favicon.png?v=4">
-  <link rel="stylesheet" href="/assets/ot-room.css?v=9">
+  <link rel="icon" href="/favicon.gif?v=1" type="image/gif">
+  <link rel="stylesheet" href="/assets/ot-room.css?v=11">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#7660dd">
@@ -83,6 +83,7 @@
 <header class="ot-header vom-header"><a class="ot-brand vom-header-brand" href="/">VOM <small>VOICE OF MELODY</small></a><div class="vom-header-actions"><button type="button" class="menu-btn" onclick="openMenu()" aria-label="메뉴 열기">☰</button></div></header>
 <main class="ot-page ot-applicant"><p class="ot-eyebrow">WELCOME TO VOM</p><h1>회원가입</h1>
 <p class="ot-lead">소모임 가입 인사를 작성하셨나요? 가입 정보와 본인사진, 라이브 영상·음성 파일 또는 링크를 제출해 주세요.</p>
+<a id="applicationResultLink" class="ot-button ot-result-shortcut" href="/ot-room/?result=1">이미 신청하셨나요? 가입 결과 확인 <span aria-hidden="true">→</span></a>
 <div id="roomMessage" class="ot-message" role="status" aria-live="polite">회원가입 신청서를 준비하고 있습니다.</div>
 <section id="accountCard" class="ot-card"><div class="ot-card-heading"><h2>회원가입 신청</h2><span id="windowLabel" class="ot-tag">09:00~18:00</span></div>
 <p class="ot-note"><span class="ot-required" aria-hidden="true">*</span> 표시는 필수 항목입니다. 가입이 승인되면 신청 시 설정한 비밀번호로 로그인할 수 있습니다.</p>
@@ -139,7 +140,7 @@
 <div id="applicationStatusOutput" role="status" aria-live="polite" hidden><h3 id="applicationStatusTitle"></h3><p id="applicationStatusDetail" class="ot-note"></p><p id="applicationStatusTime" class="ot-note"></p><a id="applicationLoginLink" class="ot-button ot-primary" href="/me/" hidden>로그인하기</a></div></section>
 <p class="ot-processing-note">예약 신청은 다음 날 오전 9시에 자동 접수되며, 낮 12시까지 가입 결과를 확인할 수 있습니다. 검토가 지연되면 ‘검토 중’으로 표시되며, 다음 날 안내될 수 있습니다.</p>
 <p class="ot-processing-note">가입 정보와 제출한 사진·라이브 파일은 운영진만 확인할 수 있으며, 다른 회원에게 공개되지 않습니다.</p>
-<div class="ot-review-controls"><a id="applicationResultLink" class="ot-button" href="/ot-room/?result=1">이미 신청하셨나요? 가입 결과 확인</a><a id="applicationSignupLink" class="ot-button" href="/ot-room/" hidden>회원가입 신청하기</a></div>
+<div class="ot-review-controls"><a id="applicationSignupLink" class="ot-button" href="/ot-room/" hidden>회원가입 신청하기</a></div>
 <div class="ot-review-controls"><a class="ot-button" href="/">홈페이지 둘러보기</a><a class="ot-button" href="/me/">이미 회원이신가요? 로그인하기</a></div>
 </main><script src="/assets/vom-member-context.js?v=3"></script>
 <script src="/assets/vom-share.js?v=7"></script>
