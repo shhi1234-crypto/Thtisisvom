@@ -3886,7 +3886,7 @@ async function loadHomeBirthday(access){
         names='<span class="birthday-people">'+matching.map(person=>escapeHtml(String(person.name||'').trim())+'님').join(' · ')+'</span>';
       }
     }
-    const shareButton=today&&approved&&names?'<button type="button" class="home-birthday-share" onclick="vomShare(\'birthday-today\')">↗ 생일 소식 공유</button>':'';
+    const shareButton=approved&&names?'<button type="button" class="home-birthday-share" onclick="vomShare(\''+(today?'birthday-today':'birthday-upcoming')+'\')">'+(today?'↗ 축하 메시지 공유':'↗ 미리 축하해주기')+'</button>':'';
     renderToday(`<span class="birthday-mini${today?' today':''}">${label}</span>`+names+shareButton+(approved?'':guestLink));
   }catch{
     renderToday('<span class="birthday-mini">생일 정보를 불러오지 못했어요.</span>'+(approved?'':guestLink));
@@ -5019,8 +5019,8 @@ start();
 })();
 </script>
 
-<script src="/assets/vom-share.js?v=6"></script>
-<script src="/assets/vom-shell.js?v=29"></script>
+<script src="/assets/vom-share.js?v=7"></script>
+<script src="/assets/vom-shell.js?v=30"></script>
 <script>
 (function(){
   let ticking=false;

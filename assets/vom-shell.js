@@ -239,6 +239,14 @@
         color:#b85868;
       }
       .member-session-popover .member-logout-button::after{content:"↪";font-size:15px}
+      html[data-vom-theme="dark"] .member-session-popover .member-logout-button{
+        border-color:#744a62 !important;
+        background:#39213a !important;
+        color:#ffc9d1 !important;
+      }
+      html[data-vom-theme="dark"] .member-session-popover .member-logout-button:hover{
+        background:#4b2a43 !important;
+      }
       .vom-shell-fallback-overlay{
         position:fixed;
         inset:0;

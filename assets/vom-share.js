@@ -24,8 +24,8 @@
 
   function birthdayPayload(today) {
     return {
-      title: today ? 'VOM 오늘의 생일' : 'VOM 이달의 생일',
-      text: today ? '🎂 오늘 VOM에 생일인 사람이 있어요!\n누구일까요? 함께 축하해 주세요 🎉' : '🎂 이번 달 VOM의 생일 주인공은 누구일까요?\n함께 확인하고 축하해요!',
+      title: today ? 'VOM 오늘의 생일' : 'VOM 생일 미리 축하하기',
+      text: today ? '🎂 오늘 VOM에 생일인 사람이 있어요!\n누구일까요? 함께 축하해 주세요 🎉' : '🎁 곧 VOM 생일 주인공이 있어요!\n생일이 오기 전에 미리 축하 인사를 나눠요 🎂',
       url: location.origin + '/members/?view=birthday',
       memberOnly: true
     };
@@ -136,7 +136,7 @@
   }
 
   window.vomShare = function (kind) {
-    openPreview(kind === 'birthday-today' ? birthdayPayload(true) : kind === 'birthday-month' ? birthdayPayload(false) : (kind === 'live-result' || kind === 'stage-result') ? resultPayload(kind) : pagePayload());
+    openPreview(kind === 'birthday-today' ? birthdayPayload(true) : (kind === 'birthday-upcoming' || kind === 'birthday-month') ? birthdayPayload(false) : (kind === 'live-result' || kind === 'stage-result') ? resultPayload(kind) : pagePayload());
   };
 
   window.vomShareEvent = function (event) {
