@@ -2860,7 +2860,7 @@ async function renderDetail(id){
 
     </div>
   `;
-  if(location.hash==='#live-result') requestAnimationFrame(()=>document.getElementById('live-result')?.scrollIntoView({block:'start'}));
+  if(window.location.hash==='#live-result') requestAnimationFrame(()=>document.getElementById('live-result')?.scrollIntoView({block:'start',behavior:'instant'}));
 }
 
 

@@ -784,7 +784,7 @@ async function renderDetail(id){
           : ''}
       <div class="admin-actions"><button class="action-btn" onclick="openWinnerEditor(${row.id})">${ws.length?'우승자 수정':'＋ 우승자 입력'}</button></div>
     </section>`;
-  if(location.hash==='#openmic-result') requestAnimationFrame(()=>document.getElementById('openmic-result')?.scrollIntoView({block:'start'}));
+  if(window.location.hash==='#openmic-result') requestAnimationFrame(()=>document.getElementById('openmic-result')?.scrollIntoView({block:'start',behavior:'instant'}));
 }
 
 function renderRanking(){
