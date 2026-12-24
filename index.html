@@ -1409,7 +1409,8 @@ button{
 
   .hero-logo-heading{
     width:min(92vw,410px);
-    margin:8px 0 3px -8px;
+    margin:8px auto 3px;
+    align-self:center;
   }
 
   .hero-title{
@@ -3209,6 +3210,23 @@ body.vom-home-dream{overflow-x:clip}
   }
   html[data-vom-theme="dark"] body.vom-home-dream .aurora-spark{
     text-shadow:none!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .hero-logo-heading{
+    width:min(100%,410px)!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    align-self:center!important;
+  }
+  /* Avoid recomputing the glass blur beneath fixed navigation while swiping. */
+  html[data-vom-theme="dark"] body.vom-home-dream header.header.vom-header{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    background:linear-gradient(105deg,rgba(10,16,37,.98),rgba(17,28,56,.96))!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream nav.bottom.vom-global-bottom{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    background:rgba(13,19,39,.98)!important;
   }
 }
 </style>
@@ -5080,6 +5098,11 @@ start();
 (function(){
   let ticking=false;
   function syncHomeMotion(){
+    if(window.matchMedia('(max-width:700px)').matches){
+      document.body.classList.remove('home-scroll-immersive');
+      ticking=false;
+      return;
+    }
     const maxScroll=Math.max(1,Math.min(620,document.documentElement.scrollHeight-window.innerHeight));
     const progress=Math.min(1,Math.max(0,window.scrollY/maxScroll));
     document.body.style.setProperty('--home-scroll-progress',progress.toFixed(3));
@@ -5092,6 +5115,10 @@ start();
     ticking=false;
   }
   function requestHomeMotion(){
+    if(window.matchMedia('(max-width:700px)').matches){
+      document.body.classList.remove('home-scroll-immersive');
+      return;
+    }
     if(ticking)return;
     ticking=true;
     requestAnimationFrame(syncHomeMotion);
