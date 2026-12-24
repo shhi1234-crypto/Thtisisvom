@@ -60,7 +60,8 @@ main{max-width:680px;margin:0 auto;padding:35px 18px 90px}a{color:#6e58cf;text-d
 .coupon-admin-form select{display:block;width:100%;min-height:44px;padding:10px 12px;border:1px solid #ddd8ee;border-radius:10px;background:#fff;color:#262842;font:14px Arial,sans-serif}
 .admin-finance-grid label,.coupon-admin-form label{font-size:12px;line-height:1.5}
 .admin-application-top small{font-size:12px;color:#656b7c}
-@media(max-width:600px){.coupon-admin-form select,.coupon-admin-form input:not([type="checkbox"]),.admin-finance-grid input{font-size:16px;min-height:44px}.fee-breakdown{font-size:13px}}
+.fee-breakdown{font-size:14px;line-height:1.5;gap:9px 14px}
+@media(max-width:600px){.coupon-admin-form select,.coupon-admin-form input:not([type="checkbox"]),.admin-finance-grid input{font-size:16px;min-height:44px}}
 </style></head><body><main><div class="top"><a href="/">VOM</a><a href="/calendar/">← CALENDAR</a></div><div class="eyebrow">VOICE OF MELODY</div><h1>참가 신청</h1><details class="apply-flow-guide"><summary><span class="apply-guide-icon">✓</span><span class="apply-guide-summary"><small>VOM APPLICATION GUIDE</small><b>참가 신청은 이렇게 진행돼요</b></span><span class="apply-guide-arrow">⌄</span></summary><div class="apply-guide-body"><div class="apply-guide-progress"><i></i></div><div class="apply-guide-steps"><div class="apply-guide-step"><span>01</span><b>일정 확인</b><small>날짜·장소·참가비를 확인해요.</small></div><div class="apply-guide-step"><span>02</span><b>신청하기</b><small>오픈된 일정에서 신청해요.</small></div><div class="apply-guide-step"><span>03</span><b>입금 확인</b><small>유료 일정은 운영진 확인이 필요해요.</small></div><div class="apply-guide-step"><span>04</span><b>참가 확정</b><small>확정 상태를 화면에서 확인해요.</small></div></div><p class="apply-guide-note">버튼이 비활성화되어 있으면 아직 오픈 전·마감·정원 설정 대기일 수 있어요.</p></div></details><div id="content" class="card"><p class="muted">참가 신청 정보를 불러오는 중...</p></div><div id="notice" role="status" aria-live="polite"></div><section id="admin" class="card hide"><h2>운영진 신청 관리</h2><p class="muted">입금·환불을 실제로 확인한 뒤 상태를 변경해 주세요. 여기서는 송금·환불이 자동 실행되지 않습니다.</p>
 <div class="admin-sub"><h2>참가비 설정</h2><p class="muted">무료 일정은 반드시 0원으로 입력해 주세요.</p>
 <label for="feeWon">참가비 (원)</label><input id="feeWon" type="number" min="0" max="1000000" step="1" placeholder="무료 0 / 유료 10000">
@@ -176,9 +177,10 @@ function render(r){
  (e.application_opens_at?'<p class="muted">오픈: '+when(e.application_opens_at)+'</p>':'')+
  '<p class="muted">참가 신청은 본인 계정으로 진행하며, 입금 및 참가 확정은 운영진이 확인합니다.</p>';
  previewCoupons();
- const payInfo='<div class="payment-box"><strong>기본 참가비 · '+(visibleBaseFee==null?'운영진 확인 중':money(visibleBaseFee))+'</strong>'
- +(fee>0?'<div class="payment-detail">'+escapeHtml(p.payment_instructions||'입금 안내를 준비 중입니다.')+'</div>':'')
- +(fee>0&&p.payment_due_at?'<p class="muted">입금 기한 · '+escapeHtml(when(p.payment_due_at))+'</p>':'')
+ const payable=r.mine?r.mine.final_amount_won:visibleBaseFee;
+ const payInfo='<div class="payment-box"><strong>'+(r.mine?'최종 입금액':'기본 참가비')+' · '+(payable==null?'운영진 확인 중':money(payable))+'</strong>'
+ +(payable>0?'<div class="payment-detail">'+escapeHtml(p.payment_instructions||'입금 안내를 준비 중입니다.')+'</div>':'')
+ +(payable>0&&p.payment_due_at?'<p class="muted">입금 기한 · '+escapeHtml(when(p.payment_due_at))+'</p>':'')
  +(p.refund_instructions?'<p class="payment-detail">취소·환불 · '+escapeHtml(p.refund_instructions)+'</p>':'')
  +(p.headcount_fixed_at?'<p class="muted">인원 픽스 · '+escapeHtml(when(p.headcount_fixed_at))+' (한국 시간)</p>':'')
  +'<p class="payment-detail">취소 환불 기준 · 인원 픽스 전 100% · 픽스 후~행사 4일 전 80% · 행사 3일 전~전날 50% · 행사 당일 0%</p>'

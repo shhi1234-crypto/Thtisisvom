@@ -3,6 +3,7 @@
 
   const style = document.createElement('style');
   style.textContent = '.vom-share-bar{width:min(1080px,100%);margin:12px auto 0;padding:0 18px;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}.vom-share-button,.vom-share-copy,.birthday-share{min-height:38px;padding:8px 13px;border:1px solid #a99bee;border-radius:12px;background:#f2efff;color:#5141a6;font:700 13px/1.3 Pretendard,Arial,sans-serif;cursor:pointer}.vom-share-copy{background:#fff;color:#5141a6}.birthday-share{margin-left:auto}.vom-share-button:focus-visible,.vom-share-copy:focus-visible,.birthday-share:focus-visible{outline:3px solid #9e90ee;outline-offset:2px}#vomShareStatus,#birthdayShareStatus{font-size:12px;line-height:1.5;color:#dfe5ff}#birthdayShareStatus{color:#55448d}@media(max-width:640px){.vom-share-bar{padding:0 12px}.vom-share-button,.vom-share-copy,.birthday-share{min-height:44px}.birthday-share{margin-left:0}#vomShareStatus{width:100%;text-align:right}}';
+  style.textContent += 'html[data-vom-theme="dark"] #birthdayShareStatus{color:#e1dcff}.birthday-share+.birthday-share{margin-left:0}';
   document.head.appendChild(style);
 
   function birthdayPayload(today) {
