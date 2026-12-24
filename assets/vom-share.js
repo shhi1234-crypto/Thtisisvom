@@ -59,8 +59,17 @@
       '/ot-room': '🎤 노래 좋아하세요?\nVOM에서 함께할 새로운 멤버를 기다려요!',
       '/apply': '🗓️ VOM 일정 참가 신청을 확인해요!\n자세한 내용은 링크에서 볼 수 있어요.'
     };
-    return {title:title + ' · VOM', text:labels[path] || '노래로 연결되는 우리, VOM에서 만나요!', url:url.href,
-      memberOnly:['/calendar','/attendance','/convenience','/apply','/one-song'].includes(path)};
+    let text=labels[path] || '노래로 연결되는 우리, VOM에서 만나요!';
+    if(id && ['/live','/busking','/schedule','/OPENMIC'].includes(path)){
+      const cards=[...document.querySelectorAll('.detail-info-card,.detail-meta .info')];
+      const value=key=>cards.find(card=>card.querySelector('small')?.textContent.trim().toUpperCase()===key)?.querySelector('strong')?.textContent.trim().replace(/\s+/g,' ')||'';
+      const date=value('DATE'),time=value('TIME');
+      const details=[date,time&&time!=='시간 미정'?time:''].filter(Boolean).join(' · ');
+      if(details)text='🗓️ '+title+'\n'+details+'\nVOM에서 자세한 일정을 확인해요!';
+    }
+    return {title:title + ' · VOM', text, url:url.href,
+      memberOnly:['/calendar','/attendance','/convenience','/apply','/one-song','/schedule'].includes(path),
+      memberAccessMayBeNeeded:Boolean(id)&&['/live','/busking','/OPENMIC'].includes(path)};
   }
 
   function resultPayload(kind) {
@@ -99,7 +108,7 @@
     overlay.innerHTML = '<section class="vom-share-dialog" role="dialog" aria-modal="true" aria-labelledby="vomShareTitle" aria-describedby="vomShareIntro"><div class="vom-share-top"><div><span class="vom-share-kicker">SHARE VOM</span><h2 id="vomShareTitle">이렇게 공유돼요</h2></div><button class="vom-share-x" type="button" aria-label="공유 미리보기 닫기">×</button></div><p class="vom-share-intro" id="vomShareIntro">보낼 내용을 먼저 확인해 주세요. 공유할 앱과 대화방은 직접 선택해요.</p><div class="vom-share-preview"><p class="vom-share-preview-label">보내는 문구와 링크</p><p class="vom-share-preview-text"></p><span class="vom-share-preview-url"></span></div><p class="vom-share-note"></p><div class="vom-share-actions"><button type="button" class="vom-share-native">공유할 앱 선택하기</button><button type="button" class="vom-share-copy">문구와 링크 복사하기</button></div><p class="vom-share-status" role="status" aria-live="polite"></p></section>';
     overlay.querySelector('.vom-share-preview-text').textContent = payload.text;
     overlay.querySelector('.vom-share-preview-url').textContent = payload.url;
-    overlay.querySelector('.vom-share-note').textContent = (payload.memberOnly ? '이 링크는 VOM 회원 로그인 후 확인할 수 있어요. ' : '') + '앱에 따라 공유 방식이 다를 수 있어요. 문구가 빠지면 복사해서 카카오톡에 붙여 넣어 주세요.';
+    overlay.querySelector('.vom-share-note').textContent = (payload.memberOnly ? '이 링크는 VOM 회원 로그인 후 확인할 수 있어요. ' : payload.memberAccessMayBeNeeded ? '일정에 따라 VOM 회원 로그인이 필요할 수 있어요. ' : '') + '앱에 따라 공유 방식이 다를 수 있어요. 문구가 빠지면 복사해서 카카오톡에 붙여 넣어 주세요.';
     const nativeButton = overlay.querySelector('.vom-share-native');
     const copyButton = overlay.querySelector('.vom-share-copy');
     const closeButton = overlay.querySelector('.vom-share-x');
@@ -128,6 +137,19 @@
 
   window.vomShare = function (kind) {
     openPreview(kind === 'birthday-today' ? birthdayPayload(true) : kind === 'birthday-month' ? birthdayPayload(false) : (kind === 'live-result' || kind === 'stage-result') ? resultPayload(kind) : pagePayload());
+  };
+
+  window.vomShareEvent = function (event) {
+    const id = Number(event?.id);
+    if (!Number.isSafeInteger(id) || id < 1 || event?.isTestOnly) return;
+    const title = String(event.title || 'VOM 일정').replace(/\s+/g,' ').trim().slice(0,120);
+    const date = String(event.date || '').replace(/\s+/g,' ').trim().slice(0,80);
+    const time = String(event.time || '').replace(/\s+/g,' ').trim().slice(0,60);
+    const path = event.type === 'VOM LIVE' ? '/live/' : event.type === 'BUSKING' ? '/busking/' : '/schedule/';
+    const url = new URL(path, location.origin); url.searchParams.set('id',String(id));
+    const details = [date,time].filter(Boolean).join(' · ');
+    const text = '🗓️ '+title+(details?'\n'+details:'')+'\n'+(event.isPast?'지난 VOM 일정을 함께 살펴봐요!':'VOM에서 자세한 일정을 확인해요!');
+    openPreview({title:title+' · VOM',text,url:url.href,memberOnly:path==='/schedule/',memberAccessMayBeNeeded:path!=='/schedule/'});
   };
 
   function mountPageShare() {

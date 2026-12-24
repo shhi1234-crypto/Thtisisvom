@@ -129,6 +129,13 @@ function memberRecovery(login=false){
 }
 function paymentText(status,fee){if(status==='PAYMENT_REVIEW')return '입금 확인 필요';return fee==null?'참가비 확인 중':fee===0?(status==='PAID'?'입금 확인':'입금 없음'):({UNPAID:'미입금',PAID:'입금 확인',REFUND_PENDING:'환불 대기',REFUNDED:'환불 완료'}[status]||'미입금')}
 function money(value){return value==null?'운영진 확인 중':Number(value||0).toLocaleString('ko-KR')+'원'}
+function shareAppliedEvent(){
+ const e=current?.event;if(!e||e.is_test_only)return;
+ if(typeof window.vomShareEvent!=='function'){alert('공유 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');return}
+ const date=new Date(String(e.event_date||'')+'T12:00:00+09:00');
+ const formatted=Number.isNaN(date.getTime())?String(e.event_date||''):new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(date);
+ window.vomShareEvent({id:e.id,title:e.title,type:e.event_type,date:formatted,time:String(e.start_time||'').slice(0,5),isPast:String(e.event_date||'')<new Date(Date.now()+9*3600000).toISOString().slice(0,10),isTestOnly:e.is_test_only===true});
+}
 function couponTypeLabel(type){return ({FIXED:'정액 할인',PERCENT:'비율 할인',FULL:'전액 할인',PRIORITY:'우선 참가권'})[type]||'쿠폰'}
 function couponDescription(c){return c.coupon_type==='FIXED'?money(c.value)+' 할인':c.coupon_type==='PERCENT'?Number(c.value)+'% 할인':couponTypeLabel(c.coupon_type)}
 function couponChecks(selector){return Array.from(document.querySelectorAll(selector+':checked')).map(input=>input.value)}
@@ -173,7 +180,7 @@ function render(r){
  const refundSummary=r.mine?.refund_rate_percent!=null?'<div class="refund-result"><strong>환불 계산 · '+escapeHtml(paymentText(r.mine.payment_status,r.mine.final_amount_won))+'</strong><div>'+escapeHtml(refundRuleLabel(r.mine.refund_rule_code))+' · 환불률 '+Number(r.mine.refund_rate_percent)+'%</div><div>실제 입금 '+money(r.mine.actual_paid_won||0)+' · 환불 예정 '+money(r.mine.refund_amount_won||0)+' · 차감 '+money(r.mine.refund_deduction_won||0)+'</div>'+(r.mine.cancelled_at?'<div>취소 신청 시각 · '+escapeHtml(when(r.mine.cancelled_at))+' (한국 시간)</div>':'')+'</div>':'';
  const mySummary=r.mine?'<div class="fee-breakdown"><span>기본 참가비</span><b>'+money(r.mine.base_fee_won)+'</b><span>적용 쿠폰</span><b>'+escapeHtml((r.mine.applied_coupons_snapshot||[]).map(c=>c.title).join(' · ')||'없음')+'</b><span>쿠폰 할인</span><b>− '+money(r.mine.discount_amount_won)+'</b><span>최종 입금액</span><b>'+money(r.mine.final_amount_won)+'</b><span>실제 입금액</span><b>'+(r.mine.actual_paid_won==null?(r.mine.payment_status==='PAID'?'기록 없음':'미입금'):money(r.mine.actual_paid_won))+'</b><span>입금 상태</span><b>'+escapeHtml(paymentText(r.mine.payment_status,r.mine.final_amount_won))+'</b><span>참가 확정 상태</span><b>'+escapeHtml(r.mine.status==='CONFIRMED'?'확정':r.mine.status==='CANCELLED'?'취소':'확정 대기')+'</b>'+(r.mine.confirmed_at?'<span>참가 확정 시각</span><b>'+escapeHtml(when(r.mine.confirmed_at))+' (한국 시간)</b>':'')+'</div>'+refundSummary+(r.mine.priority_participant?'<p><span class="priority-pill">우선 참가권 적용</span></p>':''):'';
  content.innerHTML='<div class="event-name">'+escapeHtml(e.title||'VOM 일정')+'</div><div class="meta">📅 '+escapeHtml(e.event_date)+' · '+escapeHtml(String(e.start_time||'').slice(0,5))+'<br>📍 '+escapeHtml(e.location||'장소 미정')+'</div><div id="applicationStatus" class="info">'+escapeHtml(status)+(cap?' · '+r.count+' / '+cap+'명':'')+'</div>'+
- (active?'<p class="status">'+(r.mine.status==='CONFIRMED'?'✅ 참가 확정':'🕓 신청 완료 · 운영진 확정 대기')+'</p>'+mySummary+'<div class="actions"><button class="danger" data-member-action onclick="change(\'cancel\')">신청 취소</button></div>':(!active&&r.mine?mySummary:'')+contactCard+couponPicker+'<div class="actions"><button id="applyButton" data-member-action aria-describedby="applicationReason" '+(!canApply?'disabled':'')+' onclick="change(\'apply\')">'+(needsMessageContact?'동의 후 참가 신청하기':'참가 신청하기')+'</button></div><p id="applicationReason" class="application-reason" '+(!availability.reason?'hidden':'')+'>'+escapeHtml(availability.reason)+'</p>')+
+ (active?'<p class="status">'+(r.mine.status==='CONFIRMED'?'✅ 참가 확정':'🕓 신청 완료 · 운영진 확정 대기')+'</p>'+mySummary+'<div class="actions">'+(!e.is_test_only?'<button class="secondary" type="button" onclick="shareAppliedEvent()">↗ 일정 공유</button>':'')+'<button class="danger" data-member-action onclick="change(\'cancel\')">신청 취소</button></div>':(!active&&r.mine?mySummary:'')+contactCard+couponPicker+'<div class="actions"><button id="applyButton" data-member-action aria-describedby="applicationReason" '+(!canApply?'disabled':'')+' onclick="change(\'apply\')">'+(needsMessageContact?'동의 후 참가 신청하기':'참가 신청하기')+'</button></div><p id="applicationReason" class="application-reason" '+(!availability.reason?'hidden':'')+'>'+escapeHtml(availability.reason)+'</p>')+
  (e.application_opens_at?'<p class="muted">오픈: '+when(e.application_opens_at)+'</p>':'')+
  '<p class="muted">참가 신청은 본인 계정으로 진행하며, 입금 및 참가 확정은 운영진이 확인합니다.</p>';
  previewCoupons();
@@ -327,6 +334,6 @@ async function savePaymentConfig(){
  }catch(e){notice.textContent=e.message}
 }
 load();
-</script></body></html>
+</script><script src="/assets/vom-share.js?v=6"></script></body></html>
 
 

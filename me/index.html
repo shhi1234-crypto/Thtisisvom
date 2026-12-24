@@ -234,7 +234,7 @@ function eventApplicationMarkup(){
     const refundRule=({BEFORE_HEADCOUNT_FIX:'참석 확정~인원 픽스 전',HEADCOUNT_FIX_TO_4_DAYS:'인원 픽스 후~행사 4일 전','3_DAYS_TO_PREVIOUS_DAY':'행사 3일 전~전날',EVENT_DAY:'행사 당일'})[item.refund_rule_code]||'환불 규정';
     const refund=item.refund_rate_percent==null?'':'<div class="my-event-money"><span>환불 구간</span><b>'+esc(refundRule)+'</b><span>환불률</span><b>'+Number(item.refund_rate_percent)+'%</b><span>환불 예정액</span><b>'+wonDisplay(item.refund_amount_won)+'</b><span>차감액</span><b>'+wonDisplay(item.refund_deduction_won)+'</b></div><em>'+esc(payment)+' · 취소 신청 '+esc(item.cancelled_at?new Date(item.cancelled_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}):"")+'</em>';
     return '<article class="my-event-application"><div class="my-event-application-title"><strong>'+esc(event.title||'VOM 일정')+'</strong><span>'+esc(status)+'</span></div><small>'+esc(date)+(event.start_time?' · '+esc(String(event.start_time).slice(0,5)):'')+(event.location?' · '+esc(event.location):'')+'</small><div class="my-event-money"><span>기본 참가비</span><b>'+wonDisplay(item.base_fee_won)+'</b><span>적용 쿠폰</span><b>'+esc(coupons||'없음')+'</b><span>쿠폰 할인</span><b>− '+wonDisplay(item.discount_amount_won)+'</b><span>최종 입금액</span><b>'+wonDisplay(item.final_amount_won)+'</b><span>실제 입금액</span><b>'+(item.actual_paid_won==null?(item.payment_status==='PAID'?'기록 없음':'미입금'):wonDisplay(item.actual_paid_won))+'</b><span>입금 상태</span><b>'+esc(payment)+'</b></div>'+refund+(item.priority_participant?'<em>우선 참가권 적용</em>':'')+'<a href="/apply/?id='+Number(item.event_id)+'">신청 내역 열기 →</a></article>';
-  }).join(''):'<div class="coupon-empty">아직 참가 신청 내역이 없어요.<br><a href="/calendar/?view=available">신청 가능한 일정 보기 →</a></div>';
+  }).join(''):'<div class="coupon-empty">아직 참가 신청 내역이 없어요.<br><a href="/calendar/?view=available">홈페이지 신청 일정 보기 →</a></div>';
   return '<details id="myApplicationsPanel" class="dashboard-detail my-event-applications"><summary><div><b>내 참가 신청</b><small>'+esc(myEventApplicationsError?'신청 내역 다시 확인':myEventApplications.length+'건 · 참가비·입금·확정 상태')+'</small></div><i>⌄</i></summary><div class="my-event-application-list">'+rows+'</div></details>';
 }
 
@@ -453,7 +453,7 @@ function renderDashboard(){
       '<div class="member-command-head"><div class="member-command-copy"><h2>반가워요, '+name+'님 <span class="en">MY VOM</span></h2><p class="card-intro">지금 필요한 일정과 벙 신청부터 빠르게 이어가세요.</p></div><div class="member-chip"><i class="member-dot"></i>'+name+region+'</div></div>'+contactPrompt+
       '<div class="member-action-grid">'+
         '<button type="button" class="quick-link quick-link-button" onclick="openMyApplications()"><div><b>내 참가 신청</b><small>신청·입금·확정 상태를 확인해요.</small></div><span>→</span></button>'+
-        '<a class="quick-link" href="/calendar/?view=available"><div><b>참가 가능한 일정</b><small>현재 신청할 수 있는 공개 일정을 봐요.</small></div><span>→</span></a>'+
+        '<a class="quick-link" href="/calendar/?view=available"><div><b>홈페이지 신청 일정</b><small>일정별 신청 상태와 정원을 확인해요.</small></div><span>→</span></a>'+
         '<button type="button" class="quick-link quick-link-button" onclick="openHangoutRequest()"><div><b>벙 개설 신청</b><small>양식을 복사해 운영진에게 바로 보내요.</small></div><span>→</span></button>'+
       '</div>'+
       eventApplicationMarkup()+

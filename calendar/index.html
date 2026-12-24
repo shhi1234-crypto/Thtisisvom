@@ -2538,12 +2538,18 @@ button{
   <script src="/assets/vom-member-context.js?v=3"></script>
 <link rel="stylesheet" href="/assets/vom-shell.css?v=19">
 <style>
+.event-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:7px}
+.event-shortcuts .detail-hint{margin:0}
+.calendar-share{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 11px;border:1px solid #aaa0eb;border-radius:11px;background:#f2efff;color:#5141a6;font:700 12px/1.3 Pretendard,Arial,sans-serif;cursor:pointer}
+.calendar-share:focus-visible{outline:3px solid #ad9bf0;outline-offset:2px}
+.selected-date-event:has(.calendar-share){grid-template-columns:72px minmax(0,1fr) auto auto}
 @media(max-width:700px){
   .event-readiness-head p,.event-readiness-row small,.monthly-ops-copy,.monthly-ops-warning{font-size:12px!important;line-height:1.55!important}
   .event-readiness-row strong,.monthly-ops-item{font-size:13px!important;line-height:1.45!important}
   .event-readiness-row button,.monthly-copy-btn{min-height:44px;font-size:12px!important}
   .event-readiness-row>div:first-child{min-width:0;overflow-wrap:anywhere}
 }
+@media(max-width:650px){.calendar-share{min-height:44px}.selected-date-event:has(.calendar-share){grid-template-columns:58px minmax(0,1fr)}.selected-date-event .calendar-share{grid-column:2;justify-self:start}}
 </style>
 </head>
 
@@ -2616,7 +2622,7 @@ button{
 
 
   <div id="availableScheduleNote" class="available-schedule-note" hidden>
-    <div><strong>신청 가능한 일정</strong><small>참가 신청이 열려 있는 다가오는 일정만 보여요.</small></div>
+    <div><strong>홈페이지 신청 일정</strong><small>신청 시간이 열린 일정을 모았어요. 정원과 참가비 설정에 따른 신청 가능 여부는 각 일정에서 확인해 주세요.</small></div>
     <a href="/calendar/">전체 일정 보기 →</a>
   </div>
   <section class="toolbar">
@@ -2983,12 +2989,12 @@ button{
         <label>홈페이지 참가 신청</label>
         <select id="applicationEnabled" class="pretty-select" onchange="syncApplicationControls()">
           <option value="NO">비활성 · 신청받지 않음</option>
-          <option value="YES">활성 · 11월 이후 일정만</option>
+          <option value="YES">활성 · 홈페이지에서 신청받기</option>
         </select>
         <div id="applicationControls" hidden>
           <label style="font-size:9px;color:#7f8392;">정원 (명)</label>
           <input id="applicationCapacity" type="number" min="1" max="500" class="text-input" placeholder="예: 12">
-          <label style="font-size:9px;color:#7f8392;">신청 오픈 일시 (선택 · 미입력 시 10/19 20시 이후)</label>
+          <label style="font-size:9px;color:#7f8392;">신청 오픈 일시 (선택 · 비워두면 바로 접수)</label>
           <input id="applicationOpensAt" type="datetime-local" class="text-input">
           <label style="font-size:9px;color:#7f8392;">신청 마감 일시 (선택)</label>
           <input id="applicationClosesAt" type="datetime-local" class="text-input">
@@ -2998,7 +3004,7 @@ button{
           <label for="testMemberId" style="display:block;margin:11px 0 6px;font-size:9px;color:#77728c">확인·신청 가능한 테스트 회원</label>
           <select id="testMemberId" class="pretty-select"><option value="">미지정 · 운영진만 확인</option></select>
         </div>
-        <div style="font-size:10px;color:#80799a;margin-top:7px;line-height:1.65">오픈 전까지 비활성 상태이며, 소모임 게시 여부와 독립적으로 관리됩니다. 참가비·입금 및 환불 안내는 일정 저장 후 CALENDAR의 ‘참가 신청 · 신청 현황’에서 설정할 수 있습니다.</div>
+        <div style="font-size:12px;color:#625e75;margin-top:9px;line-height:1.65">신청을 켰다면 정원과 오픈·마감 시간을 확인해 주세요. 일정을 저장한 뒤 ‘참가 신청 · 신청 현황’에서 참가비(무료는 0원), 인원 픽스, 입금 안내와 알림 설정을 마저 확인해야 해요. 소모임 게시 여부는 따로 선택합니다.</div>
       </div>
       <div class="field">
         <label>소모임 안내글 (선택)</label>
@@ -4274,6 +4280,8 @@ function renderSelectedCalendarDate(){
                       ${escapeHtml(makeTime(item) || '시간 미정')}
                     </div>
 
+                    ${!item.is_test_only ? `<button type="button" class="calendar-share" aria-label="${escapeAttribute(item.title || '일정')} 공유" onkeydown="event.stopPropagation()" onclick="event.stopPropagation(); shareCalendarEvent(${Number(item.id)})">↗ 공유</button>` : ''}
+
                   </div>
                 `)
                 .join('')
@@ -4338,7 +4346,7 @@ function renderCalendar(){
       <section class="month">
 
         <div class="empty">
-          ${calendarScope==='AVAILABLE'?'현재 신청 가능한 일정이 없어요. 전체 일정에서 다른 일정을 확인해 보세요.':'등록된 일정이 없습니다.'}
+          ${calendarScope==='AVAILABLE'?'현재 신청 시간이 열린 일정이 없어요. 전체 일정에서 다른 일정을 확인해 보세요.':'등록된 일정이 없습니다.'}
         </div>
 
       </section>
@@ -4418,7 +4426,7 @@ function renderCalendar(){
   container.innerHTML =
     renderEventReadinessAlert() +
     renderMonthlyOperationsGuide() +
-    renderScheduleGroup(calendarScope==='AVAILABLE'?'신청 가능한 일정':'다가오는 일정', upcoming, false) +
+    renderScheduleGroup(calendarScope==='AVAILABLE'?'홈페이지 신청 일정':'다가오는 일정', upcoming, false) +
     (calendarScope==='AVAILABLE'?'':renderScheduleGroup('지난 일정', past, true));
 }
 
@@ -4567,8 +4575,9 @@ function createEventHtml(item){
         }
 
 
-        <div class="detail-hint">
-          자세히 보기 →
+        <div class="event-shortcuts">
+          <span class="detail-hint">자세히 보기 →</span>
+          ${!item.is_test_only ? `<button type="button" class="calendar-share" aria-label="${escapeAttribute(item.title || '일정')} 공유" onkeydown="event.stopPropagation()" onclick="event.stopPropagation(); shareCalendarEvent(${Number(item.id)})">↗ 공유</button>` : ''}
         </div>
 
       </div>
@@ -4623,6 +4632,13 @@ function createEventHtml(item){
   `;
 }
 
+
+function shareCalendarEvent(id){
+  const item=events.find(row=>Number(row.id)===Number(id));
+  if(!item||item.is_test_only)return;
+  if(typeof window.vomShareEvent!=='function'){alert('공유 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');return;}
+  window.vomShareEvent({id:item.id,title:item.title,type:item.event_type,date:formatKoreanDate(item.event_date),time:makeTime(item),isPast:String(item.event_date||'')<koreanCalendarToday(),isTestOnly:item.is_test_only===true});
+}
 
 function openEventDetail(id){
 
@@ -7467,7 +7483,7 @@ start();
 </script>
 
 <script src="/assets/vom-somoim.js?v=3"></script>
-<script src="/assets/vom-share.js?v=5"></script>
+<script src="/assets/vom-share.js?v=6"></script>
 <script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>
