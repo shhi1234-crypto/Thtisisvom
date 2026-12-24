@@ -4,9 +4,11 @@
   const style = document.createElement('style');
   style.textContent = `
     .vom-share-bar{width:min(1080px,100%);margin:12px auto 0;padding:0 18px;display:flex;justify-content:flex-end;align-items:center;gap:8px}
-    .vom-share-button,.birthday-share{min-height:40px;padding:8px 14px;border:1px solid #a99bee;border-radius:12px;background:#f2efff;color:#5141a6;font:700 13px/1.4 Pretendard,Arial,sans-serif;cursor:pointer}
+    .vom-share-button,.birthday-share,.vom-result-share{min-height:40px;padding:8px 14px;border:1px solid #a99bee;border-radius:12px;background:#f2efff;color:#5141a6;font:700 13px/1.4 Pretendard,Arial,sans-serif;cursor:pointer}
     .birthday-share{margin-left:auto}
-    .vom-share-button:focus-visible,.birthday-share:focus-visible,.vom-share-dialog button:focus-visible{outline:3px solid #9e90ee;outline-offset:2px}
+    .vom-result-share{display:inline-flex;align-items:center;margin-top:12px}
+    #live-result,#openmic-result{scroll-margin-top:90px}
+    .vom-share-button:focus-visible,.birthday-share:focus-visible,.vom-result-share:focus-visible,.vom-share-dialog button:focus-visible{outline:3px solid #9e90ee;outline-offset:2px}
     .vom-share-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(9,15,35,.74)}
     .vom-share-dialog{box-sizing:border-box;width:min(100%,470px);max-height:min(90dvh,720px);overflow:auto;padding:24px;border:1px solid #e4def8;border-radius:24px;background:#fbfaff;color:#222941;box-shadow:0 24px 80px rgba(7,12,31,.34);font-family:Pretendard,Arial,sans-serif}
     .vom-share-dialog *{box-sizing:border-box}.vom-share-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.vom-share-kicker{display:block;margin-bottom:7px;color:#6b57d4;font-size:11px;font-weight:800;letter-spacing:.1em}.vom-share-dialog h2{margin:0;color:#222941;font-size:22px;line-height:1.35}.vom-share-x{flex:0 0 40px;width:40px;height:40px;border:1px solid #ded8ef;border-radius:12px;background:#fff;color:#424a62;font-size:20px;cursor:pointer}
@@ -31,19 +33,21 @@
 
   function pagePayload() {
     const path = location.pathname.replace(/\/+$/, '') || '/';
-    const rawId = new URLSearchParams(location.search).get('id');
+    const params = new URLSearchParams(location.search);
+    const rawId = params.get('id');
     const id = rawId && /^\d+$/.test(rawId) ? rawId : '';
     const url = new URL(path === '/' ? '/' : path + '/', location.origin);
     if (id) url.searchParams.set('id', id);
+    if (path === '/OPENMIC' && !id && params.get('ranking') === 'winner') url.searchParams.set('ranking','winner');
     const heading = document.querySelector('main h1, .page h1');
     const title = heading?.textContent?.trim().replace(/\s+/g, ' ') || 'VOM';
     const labels = {
       '/': '🎶 노래 좋아하는 사람들 여기 모여라!\n우리의 이야기, VOM에서 만나요.',
       '/info': '🎤 함께 부르고 서로 응원하는 사람들.\nVOM이 궁금하다면 구경해 봐요!',
-      '/one-song': '🎵 한 곡을 함께 완성하면 어떤 무대가 될까요?\nONE SONG PROJECT를 만나보세요!',
+      '/one-song': '🎵 함께 부를 노래, 파트 나누기가 고민이라면?\nVOM 파트 마법사를 써보세요!',
       '/event': id ? `✨ ${title}\nVOM의 이야기를 함께 확인해요!` : '✨ VOM에 어떤 이야기가 있을까요?\n함께 구경해 봐요!',
       '/practice': '🎵 노래할 준비됐나요?\nVOM 연습 모임을 함께 확인해요!',
-      '/OPENMIC': id ? `🎤 ${title}\n이번 무대, 함께 확인해요!` : '🎤 VOM OPEN MIC의 무대가 궁금하다면?\n함께 구경해 봐요!',
+      '/OPENMIC': id ? `🎤 ${title}\n이번 무대, 함께 확인해요!` : params.get('ranking') === 'winner' ? '🏆 VOM 대관공연의 주인공은 누구였을까요?\n지난 우승 기록을 함께 확인해요!' : '🎤 VOM OPEN MIC의 무대가 궁금하다면?\n함께 구경해 봐요!',
       '/calendar': '🗓️ 다음 VOM 일정에는 뭐가 있을까요?\n함께 확인해요!',
       '/busking': id ? `🎤 ${title}\nVOM의 버스킹 이야기를 확인해요!` : '🎤 VOM은 어디서 노래할까요?\n버스킹 이야기를 만나보세요!',
       '/live': id ? `🎶 ${title}\nVOM LIVE 이야기를 함께 확인해요!` : '🎶 어떤 노래와 이야기가 기다릴까요?\nVOM LIVE를 만나보세요!',
@@ -56,7 +60,22 @@
       '/apply': '🗓️ VOM 일정 참가 신청을 확인해요!\n자세한 내용은 링크에서 볼 수 있어요.'
     };
     return {title:title + ' · VOM', text:labels[path] || '노래로 연결되는 우리, VOM에서 만나요!', url:url.href,
-      memberOnly:['/calendar','/attendance','/convenience','/apply'].includes(path)};
+      memberOnly:['/calendar','/attendance','/convenience','/apply','/one-song'].includes(path)};
+  }
+
+  function resultPayload(kind) {
+    const payload = pagePayload();
+    const title = document.querySelector('main h1, .page h1')?.textContent?.trim().replace(/\s+/g,' ') || 'VOM';
+    if (kind === 'live-result') {
+      payload.title = title + ' · VOM LIVE 결과';
+      payload.text = `🎶 ${title}\n이번 무대의 주인공은 누구였을까요? 함께 확인해요!`;
+      payload.url += '#live-result';
+    } else {
+      payload.title = title + ' · OPEN MIC 결과';
+      payload.text = `🏆 ${title}\n이번 무대의 주인공은 누구였을까요? 함께 축하해요!`;
+      payload.url += '#openmic-result';
+    }
+    return payload;
   }
 
   async function copyText(value) {
@@ -108,12 +127,12 @@
   }
 
   window.vomShare = function (kind) {
-    openPreview(kind === 'birthday-today' ? birthdayPayload(true) : kind === 'birthday-month' ? birthdayPayload(false) : pagePayload());
+    openPreview(kind === 'birthday-today' ? birthdayPayload(true) : kind === 'birthday-month' ? birthdayPayload(false) : (kind === 'live-result' || kind === 'stage-result') ? resultPayload(kind) : pagePayload());
   };
 
   function mountPageShare() {
     const path = location.pathname.replace(/\/+$/, '') || '/';
-    if (!['/','/info','/one-song','/event','/practice','/OPENMIC','/calendar','/busking','/live','/schedule','/busking/setlist','/qna','/attendance','/convenience','/ot-room','/apply'].includes(path)) return;
+    if (!['/','/info','/one-song','/event','/practice','/OPENMIC','/calendar','/busking','/live','/schedule','/busking/setlist','/convenience','/ot-room'].includes(path)) return;
     if (path === '/ot-room' && new URLSearchParams(location.search).get('result') === '1') return;
     const page = document.querySelector('main.page, main.os-page, main.vc-page, main.ot-page, main.attendance-main, main');
     if (!page || document.getElementById('vomShareBar')) return;

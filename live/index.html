@@ -2636,7 +2636,7 @@ async function renderDetail(id){
               </section>
 
 
-              <section class="summary-card winner-card">
+              <section class="summary-card winner-card" id="live-result">
 
                 <div class="summary-label">
                   WINNER
@@ -2670,6 +2670,7 @@ async function renderDetail(id){
                       ${winners.length > 1 ? '각 ' : ''}+${formatPoint(winner.points)}P
 
                     </div>
+                    <button class="vom-result-share" type="button" onclick="vomShare('live-result')">↗ 이번 결과 공유</button>
                   `
 
                   : `
@@ -2859,6 +2860,7 @@ async function renderDetail(id){
 
     </div>
   `;
+  if(location.hash==='#live-result') requestAnimationFrame(()=>document.getElementById('live-result')?.scrollIntoView({block:'start'}));
 }
 
 
@@ -4031,7 +4033,7 @@ start();
 </script>
 
 <script src="/assets/vom-somoim.js?v=3"></script>
-<script src="/assets/vom-share.js?v=4"></script>
+<script src="/assets/vom-share.js?v=5"></script>
 <script src="/assets/vom-shell.js?v=29"></script>
 </body>
 </html>

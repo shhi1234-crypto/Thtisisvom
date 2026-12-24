@@ -2517,6 +2517,8 @@ html[data-vom-theme="dark"] .home-about-hero p{color:#b5bfd7!important}
 .home-today .birthday-mini{padding:0;border:0;border-radius:0;background:transparent;color:#d2c8ff;font-size:14px;font-weight:800;white-space:nowrap}
 .home-today .birthday-mini.today{background:transparent;color:#ffe2a1}
 .home-today .birthday-people{padding:0;border:0;border-radius:0;background:transparent;color:#fff;font-size:14px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.home-today .home-birthday-share{min-height:32px;padding:5px 9px;border:1px solid rgba(204,193,255,.55);border-radius:10px;background:rgba(137,118,230,.24);color:#f4efff;font:700 12px/1.3 Pretendard,Arial,sans-serif;cursor:pointer}
+.home-today .home-birthday-share:focus-visible{outline:3px solid #c1b1ff;outline-offset:2px}
 .home-today .birthday-check{color:#d2c8ff;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .home-total-visitors{width:auto;max-width:100%;min-width:0;flex:0 0 auto;margin:0 0 0 auto;padding:4px 0 4px 15px;display:inline-flex;align-items:baseline;justify-content:flex-end;gap:8px;border:0;border-left:1px solid rgba(196,205,232,.28);border-radius:0;background:transparent;color:#d8def0;white-space:nowrap;box-shadow:none}
 .home-total-visitors small{display:inline-flex;margin:0;color:#c7baff;font-size:10px;font-weight:900;letter-spacing:.11em}
@@ -3884,7 +3886,8 @@ async function loadHomeBirthday(access){
         names='<span class="birthday-people">'+matching.map(person=>escapeHtml(String(person.name||'').trim())+'님').join(' · ')+'</span>';
       }
     }
-    renderToday(`<span class="birthday-mini${today?' today':''}">${label}</span>`+names+(approved?'':guestLink));
+    const shareButton=today&&approved&&names?'<button type="button" class="home-birthday-share" onclick="vomShare(\'birthday-today\')">↗ 생일 소식 공유</button>':'';
+    renderToday(`<span class="birthday-mini${today?' today':''}">${label}</span>`+names+shareButton+(approved?'':guestLink));
   }catch{
     renderToday('<span class="birthday-mini">생일 정보를 불러오지 못했어요.</span>'+(approved?'':guestLink));
   }
@@ -5016,7 +5019,7 @@ start();
 })();
 </script>
 
-<script src="/assets/vom-share.js?v=4"></script>
+<script src="/assets/vom-share.js?v=5"></script>
 <script src="/assets/vom-shell.js?v=29"></script>
 <script>
 (function(){
