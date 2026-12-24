@@ -3172,6 +3172,46 @@ body.vom-home-dream{overflow-x:clip}
   .home-attendance-action{width:100%}
 }
 </style>
+<style id="home-mobile-motion-stability">
+@media(max-width:700px){
+  /* Keep the animated logo and a little background movement while avoiding
+     full-screen blurred blend layers that can stutter on mobile GPUs. */
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora{
+    animation:none!important;
+    background-size:100% 100%!important;
+    transition:none!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora::before,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora::after,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-ribbon,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-glow{
+    display:none!important;
+    animation:none!important;
+    filter:none!important;
+    mix-blend-mode:normal!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb{
+    filter:none!important;
+    mix-blend-mode:normal!important;
+    opacity:.36!important;
+    will-change:transform;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-one,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-two,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-three{
+    animation-duration:36s!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-four,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-five,
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-orb-six{
+    display:none!important;
+    animation:none!important;
+  }
+  html[data-vom-theme="dark"] body.vom-home-dream .aurora-spark{
+    text-shadow:none!important;
+  }
+}
+</style>
 </head>
 
 <body class="vom-home-dream">
