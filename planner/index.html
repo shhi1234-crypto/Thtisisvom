@@ -112,7 +112,7 @@
   .notice-editor .notice-text{min-height:248px;font-size:11px}
   .notice-editor-actions{grid-template-columns:1fr}
   .task-actions{gap:6px;flex-wrap:wrap}
-  .calendar-task-chip{font-size:10px;line-height:1.35}
+  .calendar-task-chip{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;line-height:1.35}
   .calendar-weekdays span,.calendar-more{font-size:10px}
   .range-note,.task-copy{font-size:12px;line-height:1.6}
   .task-copy{display:block;overflow:visible}
@@ -168,7 +168,7 @@
         <div>
           <div class="panel-kicker">OPERATIONS CALENDAR</div>
           <h2 id="deadlineTitle">일정 캘린더</h2>
-          <p class="range-note">이벤트와 반복 마감을 한 달 흐름으로 보세요. 날짜를 누른 뒤 이벤트의 <b>공지 작성</b>으로 카카오톡 문구를 바로 만듭니다.</p>
+          <p class="range-note">이벤트와 반복 마감을 한 달 흐름으로 보세요. 날짜를 누르면 아래에서 전체 일정을 확인하고 <b>공지 작성</b>으로 카카오톡 문구를 만들 수 있어요.</p>
         </div>
         <div class="month-controls" aria-label="월 이동">
           <button type="button" onclick="changePlannerMonth(-1)" aria-label="이전 달">←</button>
