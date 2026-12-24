@@ -27,7 +27,8 @@
       title: today ? 'VOM 오늘의 생일' : 'VOM 생일 미리 축하하기',
       text: today ? '🎂 오늘 VOM에 생일인 사람이 있어요!\n누구일까요? 함께 축하해 주세요 🎉' : '🎁 곧 VOM 생일 주인공이 있어요!\n생일이 오기 전에 미리 축하 인사를 나눠요 🎂',
       url: location.origin + '/members/?view=birthday',
-      memberOnly: true
+      memberOnly: true,
+      copyOnOpen: true
     };
   }
 
@@ -93,8 +94,11 @@
     }
     const area = document.createElement('textarea');
     area.value = value; area.setAttribute('readonly','');
-    area.style.cssText = 'position:fixed;left:-9999px;top:0';
-    document.body.appendChild(area); area.select();
+    area.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(area);
+    try { area.focus({preventScroll:true}); } catch (_) { area.focus(); }
+    area.select();
+    try { area.setSelectionRange(0,value.length); } catch (_) {}
     let copied = false;
     try { copied = document.execCommand('copy'); } catch (_) {}
     area.remove(); return copied;
@@ -108,6 +112,7 @@
     overlay.innerHTML = '<section class="vom-share-dialog" role="dialog" aria-modal="true" aria-labelledby="vomShareTitle" aria-describedby="vomShareIntro"><div class="vom-share-top"><div><span class="vom-share-kicker">SHARE VOM</span><h2 id="vomShareTitle">이렇게 공유돼요</h2></div><button class="vom-share-x" type="button" aria-label="공유 미리보기 닫기">×</button></div><p class="vom-share-intro" id="vomShareIntro">보낼 내용을 먼저 확인해 주세요. 공유할 앱과 대화방은 직접 선택해요.</p><div class="vom-share-preview"><p class="vom-share-preview-label">보내는 문구와 링크</p><p class="vom-share-preview-text"></p><span class="vom-share-preview-url"></span></div><p class="vom-share-note"></p><div class="vom-share-actions"><button type="button" class="vom-share-native">공유할 앱 선택하기</button><button type="button" class="vom-share-copy">문구와 링크 복사하기</button></div><p class="vom-share-status" role="status" aria-live="polite"></p></section>';
     overlay.querySelector('.vom-share-preview-text').textContent = payload.text;
     overlay.querySelector('.vom-share-preview-url').textContent = payload.url;
+    overlay.querySelector('.vom-share-intro').textContent = payload.copyOnOpen ? '보낼 내용을 먼저 확인해 주세요. 문구와 링크 복사를 시도하고, 공유할 앱과 대화방은 직접 선택해요.' : '보낼 내용을 먼저 확인해 주세요. 공유할 앱과 대화방은 직접 선택해요.';
     overlay.querySelector('.vom-share-note').textContent = (payload.memberOnly ? '이 링크는 VOM 회원 로그인 후 확인할 수 있어요. ' : payload.memberAccessMayBeNeeded ? '일정에 따라 VOM 회원 로그인이 필요할 수 있어요. ' : '') + '앱에 따라 공유 방식이 다를 수 있어요. 문구가 빠지면 복사해서 카카오톡에 붙여 넣어 주세요.';
     const nativeButton = overlay.querySelector('.vom-share-native');
     const copyButton = overlay.querySelector('.vom-share-copy');
@@ -128,11 +133,15 @@
       try {await navigator.share({title:payload.title,text:payload.text,url:payload.url});}
       catch(error) {if(error?.name!=='AbortError') status.textContent='공유 창을 열지 못했어요. 아래 복사 버튼을 이용해 주세요.';}
     });
-    copyButton.addEventListener('click',async()=>{
+    async function copyPayload(){
       const ok = await copyText(payload.text+'\n'+payload.url);
-      status.textContent = ok ? '복사했어요! 카카오톡 대화방에 붙여 넣어 주세요.' : '복사하지 못했어요. 문구와 링크를 직접 선택해 복사해 주세요.';
-    });
+      status.textContent = ok ? (payload.copyOnOpen ? '축하 문구와 링크를 복사했어요. 카카오톡에 붙여 넣어 주세요.' : '복사했어요! 카카오톡 대화방에 붙여 넣어 주세요.') : '복사하지 못했어요. 아래 버튼으로 다시 시도해 주세요.';
+      if(ok)copyButton.textContent='문구와 링크 다시 복사';
+      return ok;
+    }
+    copyButton.addEventListener('click',copyPayload);
     document.body.appendChild(overlay);document.addEventListener('keydown',onKey);closeButton.focus();
+    if(payload.copyOnOpen)copyPayload();
   }
 
   window.vomShare = function (kind) {
